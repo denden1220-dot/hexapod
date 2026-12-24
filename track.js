@@ -2,7 +2,7 @@
 // 這裡只換單位：畫面用 mm、秒，原點在起跑位置，x 向前、z 向右
 const TRACK=(()=>{const req=typeof DS==='undefined',DS0=req?require('./design.js'):DS,SK0=req?require('./stick.js'):SK,F=req?require('./battle/field.js').FIELD:FIELD,G=req?require('./battle/entry.js'):DESIGN,TAU=Math.PI*2;
 const X0=F.STARTX-4,Y0=27,MAX=1200;
-const pos=(X,Y)=>[(X-X0)*10,(Y0-Y)*10],cm=(x,z)=>[x/10+X0,Y0-z/10],ground=(x,z=0)=>F.height(...cm(x,z))*10;
+const K=10/F.S,pos=(X,Y)=>[(X-X0)*K,(Y0-Y)*K],cm=(x,z)=>[x/K+X0,Y0-z/K],ground=(x,z=0)=>F.height(...cm(x,z))*K;
 /* 腳在世界座標的位置：機身轉 h，前方是 (cos h, -sin h) */
 const place=(q,f)=>{const c=Math.cos(q.h),s=Math.sin(q.h);return[q.x+f[0]*c+f[1]*s,q.z-f[0]*s+f[1]*c];};
 /* 扣掉腳下地面的高度，再找三個支撐點，斜坡和平地就用同一套規則 */
@@ -12,9 +12,9 @@ function liftOf(p,ph=Math.PI,pr=p){const o=[0,0,0,0,0,0];for(let i=0;i<180;i++){
 const ROUTE={hill:['爬坡近路',`${F.DEG}° 斜坡，馬達要出力`],flat:['平地遠路','彎道多，比較長']};
 /* 一圈分五段：[名稱, 說明] */
 const parts=r=>[['起跑','走到分岔口'],ROUTE[r],['碎石彎','腳要抬高，不然會慢'],['擋板','左彎右繞，撞到會卡住'],['減速條','最後直線，回到終點']];
-const LEN={hill:F.len('hill')/100,flat:F.len('flat')/100};
+const LEN={hill:F.len('hill')/100/F.S,flat:F.len('flat')/100/F.S};
 /* 過了第幾段 */
-const DONE=[(X,Y)=>X>150&&Y<60,(X,Y)=>Y>200&&X<180,(X,Y)=>X<62&&Y>170,(X,Y)=>Y<66&&X<70];
+const DONE=[(X,Y)=>X>150&&Y<60,(X,Y)=>Y>200&&X<180,(X,Y)=>X<62&&Y>178,(X,Y)=>Y<58&&X<70];
 /* 一份設計上場前的檢查與性能。呼叫後 SK 會停在這份設計 */
 function car(d){const f=G.perf({design:d,team:'',foot:'wood',plan:'mix',sync:false});return f.ok?{f,d,p:f.p,n:f.n}:{err:f.bad.join('；')};}
 const Base=G.makeBot();class Bot extends Base{rnd(){return .5;}}
@@ -24,7 +24,7 @@ const stop=(q,why,ok)=>{q.end={ok:!!ok,why};q.cmd='S';q.blk='';};
 function step(c,q,dt,auto){if(q.end)return;const b=q.bot||(q.bot=new Bot({...c.f,d:{...c.f.d,plan:q.route}},0));b.human=!auto;q.t+=dt;if(q.t>MAX)return stop(q,`超過 ${MAX/60} 分鐘。`);
 if(auto){b.drive();q.cmd=b.cmd.slice(-1);}else b.play(q.cmd);b.go(dt,[]);if(b.fail)return stop(q,'斜坡爬不上去。');
 const[x,z]=pos(b.x,b.y),was=q.blk;q.sum+=Math.hypot(x-q.x,z-q.z);Object.assign(q,{x,z,h:b.h,l:b.tL,r:b.tR});
-/* 被什麼擋住：擋板、護欄，或是賽道邊線 */const s=b.cmd==='B'?-2:2;/* 機身會前後晃，擋住後 1 秒內都算還卡著 */if(b.hit){q.blk=auto||F.inLane(b.x+s*Math.cos(b.h),b.y+s*Math.sin(b.h))?'bar':'edge';q.hitT=q.t;q.hitC=q.cmd;}else if(q.t-q.hitT>1||q.cmd!==q.hitC)q.blk='';if(q.blk&&!was)q.hits++;
+/* 被什麼擋住：擋板、護欄，或是賽道邊線 */const s=b.cmd==='B'?-4:4;/* 機身會前後晃，擋住後 1 秒內都算還卡著 */if(b.hit){q.blk=auto||F.inLane(b.x+s*Math.cos(b.h),b.y+s*Math.sin(b.h))?'bar':'edge';q.hitT=q.t;q.hitC=q.cmd;}else if(q.t-q.hitT>1||q.cmd!==q.hitC)q.blk='';if(q.blk&&!was)q.hits++;
 if(q.sp.length<4&&DONE[q.sp.length](b.x,b.y))q.sp.push(q.t);
 if(auto&&q.t-q.at>60){if(Math.hypot(x-q.ax,z-q.az)<60&&q.at)return stop(q,'一直在原地打轉，前進不了。');q.at=q.t;q.ax=x;q.az=z;}
 if(b.laps.length){while(q.sp.length<5)q.sp.push(q.t);stop(q,'完成',1);}}

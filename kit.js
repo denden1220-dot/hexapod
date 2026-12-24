@@ -35,9 +35,13 @@ for(const[k,x]of POWER)g.userData.pin[k]=[x,y+4.4,21.4,'z'];for(const[k,x]of HEA
 function esp(){const y=5,g=G(box(52,1.6,28,MAT.blk,0,y+.8,0,.6),label(52,28,0,y+1.7,0,'#1f2426',t=>{ROW.forEach((p,i)=>t(String(p),8.2+i*2.54,5.4,2.1,-Math.PI/2));t('ESP32',17,18.4,4.2,0,'#fff',900);}),box(18,3,16,MAT.steel,14,y+3.2,1,.4),box(8,3.2,9,MAT.steel,-23.5,y+3.2,0,.8),box(3,1.6,3,MAT.wht,-18,y+2.4,-6,.3),box(3,1.6,3,MAT.wht,-18,y+2.4,6,.3));
 for(const x of[-23.5,23.5])for(const z of[-11.8,11.8])g.add(cyl(2,y,MAT.wht,x,y/2,z,'y'));
 for(const z of[-12.7,12.7]){g.add(box(38.2,2.5,2.5,MAT.blk,0,y+2.9,z,.2));for(let i=0;i<15;i++)g.add(box(.7,6,.7,MAT.brass,-17.8+i*2.54,y+6.4,z,.1));}
-g.userData={pin:{},led:lamp(-10,y+2.4,7,'#4d8dff')};g.add(g.userData.led);ROW.forEach((p,i)=>g.userData.pin[p]=[-17.8+i*2.54,y+8.4,-12.7,'y']);return g;}
-/* 電池盒（平放）：引線在 +x 端 */
-function bat(b,bad){const g=G(box(b.l,2,b.w,bad?MAT.warn:MAT.blk,0,1,0,1)),n=2;{const r=Math.min((b.w-3)/n/2-.2,(b.h-2)/2);for(let i=0;i<n;i++){const z=(i-(n-1)/2)*(2*r+.4),y=2+r;g.add(cyl(r,b.l-7,bad?MAT.warn:MAT.cell,0,y,z,'x'),cyl(r*.35,2,MAT.steel,(i%2?-1:1)*(b.l/2-3.2),y,z,'x'));}}
+g.userData={pin:{usb:[-28,y+3.2,0,'x']},led:lamp(-10,y+2.4,7,'#4d8dff')};g.add(g.userData.led);ROW.forEach((p,i)=>g.userData.pin[p]=[-17.8+i*2.54,y+8.4,-12.7,'y']);return g;}
+/* 18650 單節電池板（平放）：USB 孔和開關在 -x 端 */
+function b2(bad,empty){const y=3,B=bad?MAT.warn:MAT.blk,g=G(box(98,1.6,29,bad?MAT.warn:MAT.blue,0,y+.8,0,.8),box(74,9,21,B,9,y+6,0,1)),k=box(3,2.6,3,MAT.wht,-31.4,y+4.6,11,.3);if(empty)g.add(box(68,.8,18,MAT.dark,9,y+10.6,0,.2));else g.add(cyl(9,65,bad?MAT.warn:MAT.cell,9,y+12,0,'x'),cyl(3.2,2,MAT.steel,42.5,y+12,0,'x'));
+for(const x of[-46,46])for(const z of[-12,12])g.add(cyl(2,y,MAT.wht,x,y/2,z,'y'));g.add(box(14,6.5,13,MAT.steel,-43,y+4.8,-2,.4),box(1,3.4,9.5,MAT.dark,-50,y+4.8,-2,.1),box(8,3.4,4.4,MAT.steel,-33,y+3.2,11,.3),k);for(let i=0;i<3;i++)g.add(box(.7,6,.7,MAT.brass,-38+i*2.54,y+4,-12.6,.1));
+g.userData={sw:v=>k.position.x=v?-31.4:-34.4,led:lamp(-29,y+2.4,-11,'#49c46a'),pin:{usb:[-52,y+4.8,-2,'x'],'5V':[-38,y+7,-12.6,'y'],GND:[-35.5,y+7,-12.6,'y']}};g.add(g.userData.led);return g;}
+/* 電池盒（平放）：引線在 +x 端。empty 是還沒裝電池的盒子 */
+function bat(b,bad,empty){const g=G(box(b.l,2,b.w,bad?MAT.warn:MAT.blk,0,1,0,1)),n=2;if(!empty){const r=Math.min((b.w-3)/n/2-.2,(b.h-2)/2);for(let i=0;i<n;i++){const z=(i-(n-1)/2)*(2*r+.4),y=2+r;g.add(cyl(r,b.l-7,bad?MAT.warn:MAT.cell,0,y,z,'x'),cyl(r*.35,2,MAT.steel,(i%2?-1:1)*(b.l/2-3.2),y,z,'x'));}}
 for(const s of[-1,1])g.add(box(1.8,b.h*.75,b.w,bad?MAT.warn:MAT.blk,s*(b.l/2-.9),b.h*.38,0,.4));const k=box(3.4,2.4,3.6,MAT.wht,-1.6,5.6,0,.4),sw=G(box(9,5,5,MAT.dark,0,2.5,0,.6),k);sw.position.set(b.l/2-8,0,b.w/2+2.4);g.add(sw);
 g.userData={sw:v=>k.position.x=v?1.8:-1.8,pin:{'+':[b.l/2,4,-4,'x'],'-':[b.l/2,4,4,'x']}};return g;}
 /* TT 馬達：原點在輸出軸，往 +x 是前側方向，軸朝 s（+1 往 +z，-1 往 -z）。pin a、b 是尾端的兩個接點 */
@@ -79,4 +83,4 @@ return{S,R,cam,render,snap,dispose,on:o,go:q=>Object.assign(g,q),home:()=>Object
 /* 麵包板：46 × 35 × 10，兩排各 17 組，每組 5 孔 */
 function bb(){return G(box(46,8.6,35,MAT.wht,0,4.3,0,1),label(46,35,0,8.65,0,'#eceeea',t=>{for(let i=0;i<17;i++)for(let j=0;j<5;j++)for(const s of[-1,1])t('■',2.7+i*2.54,17.5+s*(3.8+j*2.54),1.5,0,'#2b3032');t('━━━━━━━━━━━━━━━━━━━━',23,17.5,1.6,0,'#b9c0bb');}));}
 /* 手機：螢幕貼圖由使用的地方決定 */const phone=()=>{const g=G(box(44,82,4,MAT.blk,0,2,0,5),label(40,74,0,4.2,0,'#14594a',t=>{t('前進',20,20,5.6);t('左轉',7.5,36,5.6);t('停止',20,36,5.6);t('右轉',32.5,36,5.6);t('後退',20,52,5.6);}));g.children[0].rotation.x=-Math.PI/2;return g;};
-return{bb,phone,bg,onbg,get white(){return white;},init,stage,grow,std,stick,box,cyl,G,wire,label,drv,esp,bat,motor,crank,dump,world,mesh,get MAT(){return MAT;},get T(){return T;},WIRE,calm};})();
+return{bb,phone,bg,onbg,get white(){return white;},init,stage,grow,std,stick,box,cyl,G,wire,label,drv,esp,bat,b2,motor,crank,dump,world,mesh,get MAT(){return MAT;},get T(){return T;},WIRE,calm};})();

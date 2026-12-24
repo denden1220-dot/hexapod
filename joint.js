@@ -1,6 +1,6 @@
 // 組裝頁的「接點」：像炸開圖一樣，把一個接點沿著螺絲拆開，再一片一片裝回去。左右兩側各 6 個接點
 const JOINT=(()=>{const $=i=>document.getElementById(i),DS0=typeof DS!=='undefined'?DS:require('./design.js'),TH=-2.5,GAP=15,H=125;
-const LEG={前腳:'#dd7436',中腳:'#2a9a8c',後腳:'#8468cf'},IDS=['P','tf','tr','tm','F','R'],SIDE={'-1':'左側','1':'右側'};
+const LEG={前腳:'#dd7436',中腳:'#2a9a8c',後腳:'#8468cf'},IDS=['F','R','P','tf','tr','tm'],SIDE={'-1':'左側','1':'右側'};
 /* 由內往外要裝的東西，第一個是螺絲。u 是裝好後中心離螺絲頭底面多遠 */
 const items=(d,id)=>{const j=DS0.joints(d).find(q=>q.id===id);let u=0;return{j,l:[{n:`M3 × ${j.screw} mm 螺絲`,t:j.screw,u:0,k:'screw'},...j.stack.map(([n,t])=>{u+=t;return{n,t,u:u-t/2,k:n.replace(/（.*/,'').replace(/ \d+ 片$/,'')};})]};};
 if(typeof document==='undefined')return{items,IDS};
