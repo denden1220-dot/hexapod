@@ -5,14 +5,9 @@ const KEYS=[...document.querySelectorAll('#remote [data-k]')],NS=9,batOf=()=>DS.
 let sync=()=>{},draw=()=>{},clock=1e9,replay=()=>{},demoF=false,demoLink=false;
 const weak=()=>batOf().v<7;
 /* ---------- 模式 ---------- */
-for(const m of['wire','run','bug'])$('lm-'+m).onclick=()=>setMode(m);
-function setMode(m){mode=m;for(const k of['wire','run','bug'])$('lm-'+k).setAttribute('aria-pressed',k===m);$('l-wire').hidden=m!=='wire';$('l-run').hidden=m!=='run';$('l-bug').hidden=$('l-quiz').hidden=m!=='bug';$('l-remote').hidden=m==='wire';cmd='S';link=true;bot={x:0,y:0,h:0};if(m==='bug')newBug();else bug=null;if(m==='wire')goStep(step);apply();}
+function setMode(m){mode=m;$('l-wire').hidden=m!=='wire';$('l-run').hidden=m!=='run';$('l-bug').hidden=$('l-quiz').hidden=m!=='bug';$('l-remote').hidden=m==='wire';cmd='S';link=true;bot={x:0,y:0,h:0};if(m==='bug')newBug();else bug=null;if(m==='wire')goStep(step);apply();window.navUp?.();}
 /* ---------- 接線 ---------- */
-$('lsteps').innerHTML=Array.from({length:NS},(_,i)=>`<button id="ls-${i+1}">${i+1}</button>`).join('');
-for(let i=1;i<=NS;i++)$('ls-'+i).onclick=()=>goStep(i);
-$('lw-prev').onclick=()=>goStep(step-1);$('lw-next').onclick=()=>step===NS?setMode('run'):goStep(step+1);
-function goStep(n){step=Math.max(1,Math.min(NS,n));const s=STEPS[step-1];$('lw-t').textContent=s[0];$('lw-p').textContent=s[1];$('lw-l').replaceChildren(...s[2].map(t=>{const e=document.createElement('li');e.textContent=t;return e;}));INFO.link($('lw-l'));
-STEPS.forEach((q,i)=>{const b=$('ls-'+(i+1));b.setAttribute('aria-pressed',i+1===step);b.setAttribute('aria-label',`步驟 ${i+1}：${q[0]}`);});$('lw-prev').hidden=step===1;$('lw-next').textContent=step===NS?'開始遙控':'下一步';replay();}
+function goStep(n){step=Math.max(1,Math.min(NS,n));const s=STEPS[step-1];$('lw-t').textContent=s[0];$('lw-p').textContent=s[1];$('lw-l').replaceChildren(...s[2].map(t=>{const e=document.createElement('li');e.textContent=t;return e;}));INFO.link($('lw-l'));window.navUp?.();replay();}
 $('lw-re').onclick=()=>replay();
 /* ---------- 遙控與程式 ---------- */
 for(const b of KEYS)b.onclick=()=>{cmd=b.dataset.k;apply();};
@@ -20,8 +15,8 @@ for(const b of KEYS)b.onclick=()=>{cmd=b.dataset.k;apply();};
 $('i-spd').oninput=e=>{speed=+e.target.value;apply();};
 $('i-name').oninput=e=>{const v=e.target.value.replace(/[^A-Za-z0-9_-]/g,'');if(v!==e.target.value)e.target.value=v;name=v||'HEX-01';apply();};
 const src=()=>CIR.code({name,speed});
-/* 瀏覽器不給剪貼簿時，用隱藏文字框複製 */const pickCode=()=>{const q=document.createElement('textarea');q.value=CIR.code({name});document.body.append(q);q.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}q.remove();$('lcopied').textContent=ok?'已複製':'這個瀏覽器不能自動複製，請到「電路」頁的「執行」選取程式。';};
-$('lcopy').onclick=()=>{if(!navigator.clipboard?.writeText)return pickCode();navigator.clipboard.writeText(CIR.code({name}))/* 「控制」頁看到的和複製的一樣，速度固定 180 */.then(()=>$('lcopied').textContent='已複製',pickCode);};
+/* 瀏覽器不給剪貼簿時，用隱藏文字框複製 */const pickCode=()=>{const q=document.createElement('textarea');q.value=PROG.src();document.body.append(q);q.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}q.remove();$('lcopied').textContent=ok?'已複製':'這個瀏覽器不能自動複製，請改用電腦版 Chrome。';};
+$('lcopy').onclick=()=>{if(!navigator.clipboard?.writeText)return pickCode();navigator.clipboard.writeText(PROG.src())/* 「程式」看到的和複製的一樣，速度固定 180 */.then(()=>$('lcopied').textContent='已複製',pickCode);};
 let shown='';function drawCode(){const t=src(),key=t+out.lines;if(key===shown)return;shown=key;const box=$('lcode');box.replaceChildren(...t.trimEnd().split('\n').map((s,i)=>{const e=document.createElement('div');e.textContent=s||' ';if(out.lines.includes(i))e.className='on';return e;}));}
 function apply(){/* 抓錯題固定用標準速度與正常電池，現象才會和題目一致 */out=CIR.run(cmd,{speed:bug?180:speed,bug:bug?bug.id:'',link,weak:!bug&&weak()});for(const b of KEYS)b.setAttribute('aria-pressed',b.dataset.k===cmd);$('lr-link').setAttribute('aria-pressed',!link);$('lr-link').textContent=link?'手機斷線':'重新連線';for(const b of KEYS)b.disabled=!link;
 $('o-spd').textContent=`${speed}（${Math.round(speed/255*100)} %）`;
@@ -80,4 +75,4 @@ $('lc-home').onclick=ST.home;$('lc-top').onclick=()=>ST.go({a:0,e:1.5});$('lc-ta
 const PUT={esp:()=>esp.visible,drv:()=>drv.visible,mL:()=>M[0].g.visible,mR:()=>M[1].g.visible,bat:()=>batG.visible,b2:()=>cellG.visible,1:()=>M[0].g.visible};
 draw=dt=>{clock+=dt;play();/* 零件還沒放上來，先不要出現它的標籤 */M.forEach((m,i)=>m.k.rotation.z=-ang[i]);const see=TAGS.filter(t=>t.show&&(PUT[t.k]||(()=>true))());for(const t of see)t.p=t.p0();ST.render(dt,[0,14,8],see);};
 sync();replay();}
-return{src,scene:()=>scene,show,frame,setMode,goStep,force:id=>{if(mode!=='bug')setMode('bug');newBug(id);},state:()=>({mode,step,cmd,link,bug:bug&&bug.id,out}),cmd:c=>{cmd=c;apply();}};})();
+return{src,steps:()=>mode==='wire'&&STEPS.length?{n:STEPS.map(q=>q[0]),i:step-1,to:i=>goStep(i+1)}:null,scene:()=>scene,show,frame,setMode,goStep,force:id=>{if(mode!=='bug')setMode('bug');newBug(id);},state:()=>({mode,step,cmd,link,bug:bug&&bug.id,out}),cmd:c=>{cmd=c;apply();}};})();

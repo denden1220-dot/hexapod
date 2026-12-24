@@ -10,7 +10,7 @@ const F=[ // 欄位：代號、名稱、最小、最大、一格、說明
 const FIELD=Object.fromEntries(F.map(([k,name,min,max,step,note])=>[k,{k,name,min,max,step,note}])),KEYS=F.map(f=>f[0]);
 /* 一定要放得下的零件。l×w×h 已進位到 5 mm，real 是常見實際尺寸 */
 const PARTS=[
-{id:'esp',name:'ESP32 開發板',l:55,w:30,h:20,g:10,real:'約 52 × 28 mm',use:'機器人的大腦。收手機的藍牙指令，告訴 L298N 兩顆馬達怎麼轉。',tip:'排針朝上。USB 那一端前面要留空位，才插得進傳輸線。'},
+{id:'esp',name:'ESP32 開發板',l:55,w:30,h:20,g:10,real:'約 52 × 28 mm',use:'機器人的大腦。收手機的指令，告訴 L298N 兩顆馬達怎麼轉。',tip:'排針朝上。USB 那一端前面要留空位，才插得進傳輸線。'},
 {id:'drv',name:'L298N 馬達驅動板',l:45,w:45,h:30,g:30,real:'約 43 × 43 mm，孔距 37 × 37 mm',use:'把馬達電池的大電流交給馬達，依 ESP32 的訊號決定方向和快慢。',tip:'黑色散熱片會燙，不要讓電線貼著。端子要朝外，螺絲起子才伸得進去。'},
 {id:'motor',name:'TT 減速馬達（2 顆）',l:70,w:20,h:25,g:60,real:'約 70 × 22 × 19 mm，軸徑 5.5 mm',use:'左右各一顆，用齒輪減速換成較大的力氣，帶動曲柄。',tip:'固定在側樑內側，兩顆合起來要占 50 mm 寬。'},
 {id:'bb',name:'麵包板',l:50,w:35,h:10,g:13,real:'46 × 35 × 10 mm，兩排，每排 17 組、每組 5 孔',use:'不用焊接就能接線。加裝 LED、蜂鳴器時，把 GND 和訊號線接到這裡。',tip:'同一組的 5 個孔裡面是通的，中間的溝兩邊不通。背面有膠，撕開就能貼。不做加分功能可以先不放。'}];
@@ -18,7 +18,7 @@ const PARTS=[
 const BATS=[
 {id:'li2',name:'18650 兩節電池盒',l:75,w:40,h:20,g:110,v:7.4,label:'7.4 V',price:23,use:'兩顆 18650 串聯成 7.4 V，只供電給 L298N 和馬達。',tip:'裝進盒子前看清楚正負極，裝反會短路。只能由老師充電，外皮破損、鼓起就停用。'},
 /* ESP32 自己一顆電池：電池板把 3.7 V 升成 5 V，用短 USB 線接到 ESP32 */{id:'b2',name:'18650 單節電池板',l:100,w:30,h:25,g:75,v:5,label:'5 V',price:null,real:'約 98 × 29 mm',use:'一顆 18650，板子把 3.7 V 升成 5 V，平常只供電給 ESP32。馬達再出力，ESP32 也不會跟著斷電。',tip:'用短 USB 線接到 ESP32。電池裝反會燒掉充電晶片，先看板子上的 ＋、－。'}],OLDBAT=['aa6','aa4','9v'];
-const PLACE=[['top','平放在底板上','解開魔鬼氈就能拿起來。會占底板面積。'],['under','平貼在底板下面','用魔鬼氈帶兜住，撕開一端就能往下拿。要塞得進兩顆馬達中間。']];
+const PLACE=[['top','平放在底板上','好拿，但占底板面積。'],['under','平貼在底板下面','不占底板，但要塞進兩顆馬達中間。']];
 /* 外觀：每個位置的款式。0 都是不裝。FREE 只給造型想像，材料和做法由學生自己決定，不進裁切表 */const FREE=['front','back','rear'];
 const LOOK={front:['前側',['不裝','觸角','大顎','複眼','獨角']],back:['背部',['不裝','甲殼','背刺']],rear:['後側',['不裝','尾刺','尾毛','翅膀']],side:['側欄',['不裝','一道橫桿','兩道橫桿','人字欄']],roof:['上蓋',['不裝','平頂','斜頂']]};
 const PAINT=[['wood','原木','#e3c795'],['red','紅','#b8392c'],['orange','橘','#d9762b'],['yellow','黃','#dcae2f'],['green','綠','#3f8a5a'],['blue','藍','#2f6da8'],['black','黑','#2f3638'],['white','白','#eceae2'],['bee','黃黑條紋','#dcae2f'],['lady','紅底黑點','#b8392c']];
@@ -75,7 +75,8 @@ const inLen=d=>{const e=Math.min(STK.B.l,len(d)-15),p=len(d)/2+d.FX;return d.FX!
 const /* 長機體的下側樑分兩段：接縫離孔至少 10 mm，而且兩邊都有內層蓋住 */
 rear=d=>{const T=len(d),ax=[T/2-d.FX,T/2,T/2+d.FX];for(let q=Math.min(STK.B.l,T-20);q>=T-inLen(d)+20;q-=5)if(ax.every(x=>Math.abs(x-q)>=10))return q;return Math.min(STK.B.l,T-20);};
 /* 兩種冰棒棍各要幾支：長的先裁，短的用剩料 */
-function sticks(d,n=d.n||1){const o={};for(const s of['A','B']){const L=[];for(const[,,l,,q,,,,k]of list(d,n))if(k===s)for(let i=0;i<q;i++)L.push(l);L.sort((a,b)=>b-a);const bin=[];for(const l of L){const i=bin.findIndex(r=>r>=l);if(i<0)bin.push(STK[s].l-l);else bin[i]-=l;}o[s]=bin.length;}return o;}
+/* 42 mm 以下的短件兩端都是平的 */const flat=l=>l<=42;function nest(d,n=d.n||1){const o={};for(const s of['A','B']){const L=[];for(const[c,,l,h,q,,,,k]of list(d,n))if(k===s)for(let i=0;i<q;i++)L.push({c,l,h});L.sort((a,b)=>b.l-a.l);const bin=[];/* 每鋸一刀少 1 mm；兩端都要平的短件（flat）不能用到棍子的圓頭 */const need=p=>p.reduce((v,q)=>v+q.l,0)+p.length-1+Math.max(0,2-p.filter(q=>!flat(q.l)).length)*STK[s].w/2;for(const p of L){const b=bin.find(b=>need([...b,p])<=STK[s].l);b?b.push(p):bin.push([p]);}o[s]=bin;}return o;}
+const sticks=(d,n)=>{const o=nest(d,n);return{A:o.A.length,B:o.B.length};};
 const wood=(d,n)=>list(d,n).reduce((v,q)=>v+q[2]*STK[q[8]].w*STK[q[8]].t*q[4],0);
 /* ---------- 活動接點：由內往外一層一層疊，算出要用多長的 M3 螺絲 ---------- */
 function joints(d,n=d.n||1){const t=legS(d).t,rt=rodS(d).t,L=['腳',n*t,'w'],w=['墊片',.5,'s'],c=['隔離柱',4,'p'],K=['防鬆螺帽',4,'n'],B=['側樑兩層',2*STK.B.t,'w'],B1=['側樑外層',STK.B.t,'w'],U=['立柱',STK.B.t,'w'],pad=rt/.5+1,N=['一般螺帽',2.4,'n'],rod=['連桿',rt,'w'],G=['導桿',rt,'w'];
@@ -112,5 +113,5 @@ return{d,note:note.length?note.join('；')+'。':''};}
 const BASIC={FX:50,S:100,a:60,C:60,L:70,G:70,n:1,leg:'A',rod:'A'};
 /* 「認識全機」示範用的一整台 */
 const FULL={...blank(),...BASIC,T:140,W:100,deck:'B',at:'under',pos:{drv:[-45,-10,1],esp:[5,-30,0],bat:null,b2:[10,35,0],bb:[50,-10,1]}};
-return{CR,OPT,FREE,tail,rodS,STK,spec,legS,deckS,legLen,rodLen,deckX,wood,joints,BASIC,FULL,LOOK,LK,PAINT,THEME,posts,minT,short,eff,inLen,legN,FIELD,KEYS,LINKS,PARTS,BATS,PLACE,blank,bat,len,hasBody,hasLinks,ready,missing,P,cond,comp,size,rect,onDeck,inner,lim,layout,list,rear,sticks,weigh,bom,total,pack,unpack};})();
+return{CR,OPT,FREE,tail,rodS,STK,spec,legS,deckS,legLen,rodLen,deckX,wood,joints,BASIC,FULL,LOOK,LK,PAINT,THEME,posts,minT,short,eff,inLen,legN,FIELD,KEYS,LINKS,PARTS,BATS,PLACE,blank,bat,len,hasBody,hasLinks,ready,missing,P,cond,comp,size,rect,onDeck,inner,lim,layout,list,rear,nest,flat,sticks,weigh,bom,total,pack,unpack};})();
 if(typeof module!=='undefined')module.exports=DS;

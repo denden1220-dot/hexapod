@@ -57,6 +57,107 @@ void loop() {
   delay(5);
 }
 `;
+/* 網頁遙控版：和 2_make_files/hexapod_esp32_wifi 相同 */const wifi=({name='HEX-01'}={})=>`// 仿生六足機器人：ESP32（WROOM-32）＋ L298N，手機網頁遙控版，iPhone、Android 都能用
+// 開發板選「ESP32 Dev Module」。手機連上機器人自己的 Wi-Fi，用瀏覽器打開 192.168.4.1
+#include <WiFi.h>
+#include <WebServer.h>
+#include <Ticker.h>
+WebServer web(80);
+Ticker guard;                      // 每 0.1 秒檢查一次要不要停車
+
+const char* NAME = "${name}";       // Wi-Fi 名稱，每組改成自己的編號，避免連錯
+const char* PASS = "12345678";     // Wi-Fi 密碼，每組自己改，至少 8 個英文或數字
+const int ENA = 13, IN1 = 27, IN2 = 26;  // 左馬達
+const int ENB = 32, IN3 = 25, IN4 = 33;  // 右馬達
+int speed = 180;                   // 0 到 255，網頁的滑桿可以改
+volatile unsigned long last = 0;   // 上一次收到手機指令的時間
+
+// 手機看到的遙控頁
+const char PAGE[] = R"html(<!DOCTYPE html><html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>六足遙控</title><style>
+body{font:20px sans-serif;margin:0 auto;padding:12px;max-width:420px;text-align:center;color:#1b2322;background:#fff}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+button{font:inherit;font-weight:700;min-height:84px;border:2px solid #14594a;border-radius:8px;background:#fff;color:#14594a;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button.on{background:#14594a;color:#fff}#more button{min-height:56px;padding:0 14px}input{width:100%;height:44px}
+</style></head><body><p id="say">連線中</p><div id="pad">
+<i></i><button data-k="F">前進</button><i></i>
+<button data-k="L">左轉</button><button data-k="S">停止</button><button data-k="R">右轉</button>
+<i></i><button data-k="B">後退</button><i></i></div>
+<label>速度 <span id="n">180</span><input id="v" type="range" min="0" max="255" step="5" value="180"></label>
+<div id="more">
+<button data-o="1">左邊轉一點</button> <button data-o="2">右邊轉一點</button>
+</div><script>
+let now='S',once='';const $=i=>document.getElementById(i),all=document.querySelectorAll('button');
+const show=()=>all.forEach(b=>b.classList.toggle('on',b.dataset.k===now));
+all.forEach(b=>b.onclick=()=>{if(b.dataset.k)now=b.dataset.k;else{if('12'.includes(b.dataset.o))now='S';once=b.dataset.o;}show();});
+$('v').oninput=()=>$('n').textContent=$('v').value;
+document.onvisibilitychange=()=>{if(document.hidden){now='S';once='';show();}else if(!run)send();};
+let run=0;async function send(){run=1;const off=document.hidden,k=once||now,a=new AbortController(),t=setTimeout(()=>a.abort(),1000);once='';
+try{const r=await fetch('/c?k='+k+'&v='+$('v').value,{signal:a.signal,cache:'no-store'});if(!r.ok)throw 0;$('say').textContent='已連線';}
+catch(e){now='S';show();$('say').textContent='斷線了，機器人會自己停';}
+clearTimeout(t);if(off&&document.hidden)run=0;else setTimeout(send,150);}
+show();send();
+</script></body></html>)html";
+
+// 1 前進，-1 後退，0 停止
+void drive(int left, int right) {
+  digitalWrite(IN1, left > 0);
+  digitalWrite(IN2, left < 0);
+  digitalWrite(IN3, right > 0);
+  digitalWrite(IN4, right < 0);
+  analogWrite(ENA, left != 0 ? speed : 0);
+  analogWrite(ENB, right != 0 ? speed : 0);
+}
+
+// 校正左右腳：只轉一點點就停
+void nudge(int left, int right) {
+  drive(left, right);
+  delay(60);
+  drive(0, 0);
+}
+
+// 手機每 0.15 秒傳一次現在按的鍵
+void command() {
+  last = millis();
+  String k = web.arg("k");
+  if (web.hasArg("v")) speed = constrain(web.arg("v").toInt(), 0, 255);
+  switch (k.length() == 1 ? k[0] : 'S') {
+    case 'F': drive(1, 1);   break;  // 前進
+    case 'B': drive(-1, -1); break;  // 後退
+    case 'L': drive(-1, 1);  break;  // 左轉
+    case 'R': drive(1, -1);  break;  // 右轉
+    case 'S': drive(0, 0);   break;  // 停止
+    case '1': nudge(1, 0);   break;  // 左邊轉一點
+    case '2': nudge(0, 1);   break;  // 右邊轉一點
+  }
+  web.send(200, "text/plain", "ok");
+}
+
+// 0.8 秒沒收到指令就停車。用計時器檢查，網頁卡住時也會停
+// 這裡只關動力、不動方向腳位，和 drive() 同時跑也不會讓馬達轉錯邊
+void stopIfLost() {
+  if ((long)(millis() - last) > 800) {
+    analogWrite(ENA, 0);
+    analogWrite(ENB, 0);
+  }
+}
+
+void setup() {
+  int pins[] = {ENA, IN1, IN2, IN3, IN4, ENB};
+  for (int i = 0; i < 6; i++) pinMode(pins[i], OUTPUT);
+  drive(0, 0);
+  WiFi.softAP(NAME, PASS, 1, 0, 1);  // 最後的 1：一次只讓一支手機連
+  web.on("/", []() { web.send(200, "text/html; charset=utf-8", PAGE); });
+  web.on("/c", command);
+  web.begin();
+  guard.attach_ms(100, stopIfLost);
+}
+
+void loop() {
+  web.handleClient();
+  delay(2);
+}
+`;
 const LINES=code().split('\n'),at=s=>LINES.findIndex(l=>l.trim().startsWith(s));
 /* 接線步驟。3D 零件依 at 逐一出現 */
 const steps=b=>[
@@ -67,8 +168,8 @@ const steps=b=>[
 ['接左馬達的控制線','ENA 決定快慢，IN1、IN2 決定方向。',['ENA 到 13，橘線','IN1 到 27，綠線','IN2 到 26，藍線']],
 ['接右馬達的控制線','和左邊相同的三條線。六條控制線加一條共地線，都在 ESP32 的同一排。',['IN3 到 25，紫線','IN4 到 33，青線','ENB 到 32，桃紅線']],
 ['接馬達電池','開關保持關閉再接線。正負極接反會燒掉 L298N，鎖緊前再看一次。',['電池盒的紅線到 12V 端子','黑線到 GND 端子，和 ESP32 的黑線鎖在一起','線都鎖好，最後才裝電池。先看盒子裡的 ＋、－ 記號，裝反會短路']],
-['上傳程式','ESP32 只有一個 USB 孔，上傳時接電腦，走路時接電池板。',['兩個電池的開關都關著','插上電腦的 USB 線，ESP32 的燈會亮','照「控制」頁把程式傳進去','上傳成功後，拔掉 USB']],
-['開電池，用手機連線','先把機器人架高，讓腳懸空，再打開開關。先開 ESP32，再開馬達，馬達才不會亂動。有些電池板用電太少會自動關掉，ESP32 的燈熄了就再按一次開關。',['短 USB 線接電池板和 ESP32','先開電池板，ESP32 的燈要亮','再開馬達電池，L298N 的燈要亮','Android 手機連上自己的機器人名稱','按 F，兩側都往前轉，才放到桌上']]];
+['上傳程式','ESP32 只有一個 USB 孔，上傳時接電腦，走路時接電池板。',['兩個電池的開關都關著','插上電腦的 USB 線，ESP32 的燈會亮','照「程式」的「電腦」頁把程式傳進去','上傳成功後，拔掉 USB']],
+['開電池，用手機連線','先把機器人架高，讓腳懸空，再打開開關。先開 ESP32，再開馬達，馬達才不會亂動。有些電池板用電太少會自動關掉，ESP32 的燈熄了就再按一次開關。',['短 USB 線接電池板和 ESP32','先開電池板，ESP32 的燈要亮','再開馬達電池，L298N 的燈要亮','手機連上自己的機器人名稱','按前進（F），兩側都往前轉，才放到桌上']]];
 /* 故障題：s 看到的現象，a 原因，why 怎麼修 */
 const BUGS=[
 {id:'swap',s:'按「前進」，機器人在原地左轉。按「左轉」，反而往前走。',a:'左馬達的兩條線接反了',why:'左馬達轉的方向永遠和程式相反。把 OUT1、OUT2 的兩條線對調，不用改程式。'},
@@ -92,5 +193,5 @@ return{cmd,esp,low,pin,L,R,lines,move:move(L,R)};}
 const drv=()=>{const i=at('digitalWrite(IN1');return[0,1,2,3,4,5].map(k=>i+k);};
 function move(L,R){if(!L&&!R)return'不動';const s=Math.sign;if(L&&R){if(s(L)!==s(R))return L<0?'原地左轉':'原地右轉';const d=Math.abs(L)-Math.abs(R),w=L>0?'前進':'後退';return Math.abs(d)<8?w:w+(d>0?'，往右偏':'，往左偏');}
 return L?(L>0?'只有左側動，往右轉':'只有左側後退'):(R>0?'只有右側動，往左轉':'只有右側後退');}
-return{WIRES,PIN,CMD,code,steps,BUGS,run,move};})();
+return{WIRES,PIN,CMD,code,wifi,steps,BUGS,run,move};})();
 if(typeof module!=='undefined')module.exports=CIR;
