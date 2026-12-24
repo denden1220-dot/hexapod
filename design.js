@@ -1,0 +1,113 @@
+// 學生的設計。單位 mm、g、元。學生自己決定的尺寸一律 5 mm 一格，開始時都是空白（null），頁面不提供建議值
+const DS=(()=>{
+/* 兩種冰棒棍：l 長、w 寬、t 厚。m 是孔到棍頭的距離，tip 是腳長再到腳尖圓弧中心的距離 */
+const STK={A:{id:'A',name:'窄棒',l:140,w:10,t:2,m:7.5,tip:2.5},B:{id:'B',name:'寬棒',l:150,w:17,t:1.5,m:10,tip:1.5}},spec=q=>`${q.l} × ${q.w} × ${q.t} mm`;
+const F=[ // 欄位：代號、名稱、最小、最大、一格、說明
+['FX','軸距',40,80,5,'馬達軸到前、後固定軸的距離'],
+['S','腳長',80,125,5,'最上面的孔到腳尖'],['a','前後腳的孔距',20,70,5,'最上面的孔到固定軸的孔'],['C','中腳的孔距',20,70,5,'最上面的孔到曲柄銷的孔'],['L','連桿長度',30,120,5,'曲柄銷到前腳、後腳'],['G','導桿長度',30,120,5,'後固定軸到中腳'],['n','每隻腳黏幾層',1,3,1,''],
+['T','機體長度',100,200,10,'要比兩個固定軸的距離再多 20 mm 以上'],['W','機體寬度',70,130,5,'就是底板冰棒棍的長度']];
+/* 曲柄只有一種，孔距 10 mm，由老師統一製作，學生不能改 */const CR=10;
+const FIELD=Object.fromEntries(F.map(([k,name,min,max,step,note])=>[k,{k,name,min,max,step,note}])),KEYS=F.map(f=>f[0]);
+/* 一定要放得下的零件。l×w×h 已進位到 5 mm，real 是常見實際尺寸 */
+const PARTS=[
+{id:'esp',name:'ESP32 開發板',l:55,w:30,h:20,g:10,real:'約 52 × 28 mm',use:'機器人的大腦。收手機的藍牙指令，告訴 L298N 兩顆馬達怎麼轉。',tip:'排針朝上。USB 那一端前面要留空位，才插得進傳輸線。'},
+{id:'drv',name:'L298N 馬達驅動板',l:45,w:45,h:30,g:30,real:'約 43 × 43 mm，孔距 37 × 37 mm',use:'把電池的大電流交給馬達，並輸出 5 V 給 ESP32。',tip:'黑色散熱片會燙，不要讓電線貼著。端子要朝外，螺絲起子才伸得進去。'},
+{id:'motor',name:'TT 減速馬達（2 顆）',l:70,w:20,h:25,g:60,real:'約 70 × 22 × 19 mm，軸徑 5.5 mm',use:'左右各一顆，用齒輪減速換成較大的力氣，帶動曲柄。',tip:'固定在側樑內側，兩顆合起來要占 50 mm 寬。'},
+{id:'bb',name:'麵包板',l:50,w:35,h:10,g:13,real:'46 × 35 × 10 mm，兩排，每排 17 組、每組 5 孔',use:'不用焊接就能接線。加裝 LED、蜂鳴器時，把 GND 和訊號線接到這裡。',tip:'同一組的 5 個孔裡面是通的，中間的溝兩邊不通。背面有膠，撕開就能貼。不做加分功能可以先不放。'}];
+/* 可以不放的零件：不影響能不能裁切、上賽道 */const OPT=['bb'];
+const BATS=[
+{id:'li2',name:'18650 兩節電池盒',l:75,w:40,h:20,g:110,v:7.4,label:'7.4 V',price:23,use:'裝兩顆 18650 充電電池，供電給 L298N，再由它供 5 V 給 ESP32。',tip:'裝進盒子前看清楚正負極，裝反會短路。只能由老師充電，外皮破損、鼓起就停用。'}],OLDBAT=['aa6','aa4','9v'];
+const PLACE=[['top','放在底板上','解開橡皮筋或魔鬼氈就能拿起來。會占底板面積。'],['under','底板下，用魔鬼氈帶兜住','撕開一端，就能從後面抽出來。電池要立著放進兩顆馬達中間。']];
+/* 外觀：每個位置的款式。0 都是不裝。FREE 只給造型想像，材料和做法由學生自己決定，不進裁切表 */const FREE=['front','rear'];
+const LOOK={front:['前側',['不裝','觸角','大顎','複眼']],rear:['後側',['不裝','尾刺','尾毛','翅膀']],side:['側欄',['不裝','一道橫桿','兩道橫桿','人字欄']],roof:['上蓋',['不裝','平頂','斜頂']]};
+const PAINT=[['wood','原木','#e3c795'],['red','紅','#b8392c'],['orange','橘','#d9762b'],['yellow','黃','#dcae2f'],['green','綠','#3f8a5a'],['blue','藍','#2f6da8'],['black','黑','#2f3638'],['white','白','#eceae2']];
+const LK=Object.keys(LOOK),look0=()=>({front:0,rear:0,side:0,roof:0,paint:'wood'}),posts=d=>d.look.side>0||d.look.roof>0;
+const blank=()=>({v:6,r:CR,leg:null,rod:null,deck:null,...Object.fromEntries(KEYS.map(k=>[k,null])),bat:'li2',at:null,look:look0(),pos:{esp:null,drv:null,bat:null,bb:null},log:[]});
+const bat=d=>BATS.find(b=>b.id===d.bat)||null,len=d=>d.T,hasBody=d=>d.T!=null&&d.W!=null,LINKS=['FX','S','a','C','L','G'];
+/* 機體夠長時，尾端下方也放得下一支底撐，不會碰到馬達 */const tail=d=>d.T>=130;
+/* 固定軸到側樑端至少留 10 mm，不然鑽孔會裂 */
+const minT=d=>2*d.FX+20,short=d=>d.T!=null&&d.FX!=null&&d.T<minT(d);
+/* 機架還沒決定時，連桿和步態先用這組估算 */
+const eff=d=>({...d,T:d.T??(d.FX==null?null:Math.ceil(minT(d)/10)*10),W:d.W??90,bat:d.bat||'li2',at:d.at||'top'});
+const missing=d=>[...KEYS.filter(k=>d[k]==null).map(k=>FIELD[k].name),...(d.leg?[]:['腳的冰棒棍']),...(d.rod?[]:['連桿的冰棒棍']),...(d.deck?[]:['底板的冰棒棍']),...(d.at?[]:['電池位置'])];
+const hasLinks=d=>LINKS.every(k=>d[k]!=null),ready=d=>hasLinks(d);
+/* 還沒選冰棒棍時先用窄棒計算 */
+const legS=d=>STK[d.leg]||STK.A,rodS=d=>STK[d.rod]||legS(d),deckS=d=>STK[d.deck]||STK.A,legLen=d=>{const q=legS(d);return d.S+q.m+q.tip+q.w/2;},rodLen=(d,v)=>v+2*rodS(d).m;
+const P=d=>{const S=d.S+legS(d).tip;return{r:d.r,L:d.L,a:d.a,b:S-d.a,e:S-d.C,C:d.C,G:d.G};};
+/* 底板每支冰棒棍的中心。寬棒排不滿時，平均留縫 */
+const deckX=d=>{const T=len(d),w=deckS(d).w,n=Math.floor(T/w),g=n>1?(T-n*w)/(n-1):0;return Array.from({length:n},(_,i)=>-T/2+w/2+i*(w+g));};
+/* 機體和連桿的關係：能不能轉一圈（三角形兩邊和要大於第三邊，曲柄轉到最遠和最近都要成立） */
+const cond=d=>{const o=[],f=(who,k,q,A)=>{if(d.FX==null||d[k]==null||d[q]==null){o.push({who,t:`${A}＋孔距 要大於 軸距＋曲柄`,ok:null},{who,t:`${A}和孔距的差，要小於 軸距－曲柄`,ok:null});return;}
+const s=d[k]+d[q],m=Math.abs(d[k]-d[q]);o.push({who,t:`${A}＋孔距 要大於 軸距＋曲柄`,v:`${s} ${s>d.FX+d.r?'>':'≤'} ${d.FX+d.r}`,ok:s>d.FX+d.r},{who,t:`${A}和孔距的差，要小於 軸距－曲柄`,v:`${m} ${m<d.FX-d.r?'<':'≥'} ${d.FX-d.r}`,ok:m<d.FX-d.r});};f('前後腳','L','a','連桿');f('中腳','G','C','導桿');return o;};
+/* ---------- 底板配置：x 向前、z 向右，中心是原點，rot 是 90 度的倍數 ---------- */
+const comp=(d,id)=>id==='bat'?bat(d):PARTS.find(p=>p.id===id);
+const size=(d,id,rot)=>{const c=comp(d,id);return rot%2?[c.w,c.l]:[c.l,c.w];};
+const onDeck=d=>['drv','esp',...(d.at==='top'?['bat']:[]),'bb'];
+const rect=(d,id)=>{const p=d.pos[id];if(!p)return null;const[l,w]=size(d,id,p[2]);return[p[0]-l/2,p[1]-w/2,p[0]+l/2,p[1]+w/2];};
+const inner=d=>d.W-50; // 兩顆馬達中間的寬度
+function layout(d){const T=len(d),o=[],bad=new Set();if(!hasBody(d))return{msg:[],bad,wait:onDeck(d)};if(short(d)){bad.add('frame');o.push(`機體太短，前後固定軸鎖不到側樑。軸距 ${d.FX} mm，機體至少要 ${minT(d)} mm。`);}const ids=onDeck(d),wait=ids.filter(i=>!d.pos[i]&&!OPT.includes(i)),nm=i=>comp(d,i).name;
+for(const i of ids){const r=rect(d,i);if(r&&(r[0]<-T/2||r[2]>T/2||r[1]<-d.W/2||r[3]>d.W/2)){bad.add(i);o.push(`${nm(i)}超出底板。`);}}
+for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const a=rect(d,ids[i]),b=rect(d,ids[j]);if(a&&b&&a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3]){bad.add(ids[i]).add(ids[j]);o.push(`${nm(ids[i])}和${nm(ids[j])}疊在一起。`);}}
+const b=bat(d);
+const q=d.pos.drv;if(q&&[-18.5,18.5].some(h=>!deckX(d).some(x=>Math.abs(q[0]+h-x)<=deckS(d).w/2-2.5)))o.push('L298N 的螺絲孔太靠近冰棒棍的邊，鑽了容易裂，前後移一格。');
+if(b&&d.at==='under'&&d.FX!=null){const c=Math.min(0,d.FX-28-b.l/2),out=b.l/2-c-T/2;if(out>0)o.push(`電池盒會凸出後側 ${out} mm。`);}
+return{msg:o,bad,wait};}
+/* 零件中心能放的範圍，5 mm 一格 */
+const lim=d=>[len(d)/2,Math.floor(d.W/10)*5];
+/* ---------- 冰棒棍裁切表：[代號, 名稱, 長度, [[孔位, 直徑]], 要裁幾支, 單位, 作法, 說明, 冰棒棍] ---------- */
+function list(d,n=d.n||1){const T=len(d),o=[],h=3.2,ax=[T/2-d.FX,T/2,T/2+d.FX],K=d.look,Lg=legS(d),Rd=rodS(d),Dk=deckS(d),A=STK.A,B=STK.B,add=(k,n,l,hs,q,u,s,note='')=>o.push([k,n,l,hs,q,u,(l>=s.l?'不用裁':l<=42?`用邊料裁 ${l}`:`裁成 ${l}`),note,s.id]),leg=legLen(d),m=Lg.m;
+add('A','前腳、後腳',leg,[[m,h],[m+d.a,h]],4*n,'支',Lg,`${n} 層黏成 1 隻，共 4 隻`);add('B','中腳',leg,[[m,h],[m+d.C,h]],2*n,'支',Lg,`${n} 層黏成 1 隻，共 2 隻`);
+if(d.L===d.G)add('C','連桿、導桿',rodLen(d,d.L),[[Rd.m,h],[Rd.m+d.L,h]],6,'支',Rd);else{add('C1','連桿',rodLen(d,d.L),[[Rd.m,h],[Rd.m+d.L,h]],4,'支',Rd);add('C2','中腳導桿',rodLen(d,d.G),[[Rd.m,h],[Rd.m+d.G,h]],2,'支',Rd);}
+if(T<=B.l)add('D','下側樑外層',T,[[ax[0],h],[ax[1],6],[ax[2],h]],2,'支',B);else{const q=rear(d);add('D1','下側樑外層後段',q,[[ax[0],h],[ax[1],6],[ax[2],h]].filter(p=>p[0]<q-5),2,'支',B,'圖左是後側');add('D2','下側樑外層前段',T-q,[[ax[2]-q,h]].filter(p=>p[0]>5),2,'支',B,'圖左接 D1，圖右是前側');}
+{const e=inLen(d);add('E','下側樑內層',e,[[T-ax[2],h],[T-ax[1],6],[T-ax[0],h]].filter(p=>p[0]<=e-10),2,'支',B,'圖左是前側，對齊前端');}
+if(T<=B.l)add('F','上側樑',T,[],2,'支',B);else{const q=rear(d);add('F1','上側樑前段',q,[],2,'支',B);add('F2','上側樑後段',T-q,[],2,'支',B);}
+add('G','立柱',34,[[8.5,h]],4,'支',B,'整支貼住上、下側樑');add('H','斜撐',24,[],4,'支',A,'兩端磨成 45 度');
+if(T<=B.l)add('K','底板直條',T,[],2,'支',B,'貼在底板下面');else{const q=rear(d);add('K1','底板直條長段',q,[],2,'支',B);add('K2','底板直條短段',T-q,[],2,'支',B);}
+add('I','底板',d.W,[],deckX(d).length,'支',Dk);add('J','底撐',d.W,[],tail(d)?4:3,'支',A,tail(d)?'前面下方 2、後面下方 1、後面立著 1':'前面下方 2、後面立著 1');
+add('P','校正尺',d.FX-d.r+20,[[10,6],[10+d.FX-d.r,6]],1,'支',B,'對準左右曲柄用');
+if(posts(d)){if(K.roof===2){add('M1','前立柱',45,[],2,'支',A);add('M2','後立柱',65,[],2,'支',A);}else add('M','側欄立柱',55,[],4,'支',A);const t=Math.max(1,K.side===2?2:1);add('N','側欄橫桿',T<=A.l?T:T/2+15,[],(T<=A.l?2:4)*t,'支',A);if(K.side===3)add('Q','人字斜桿',legN(d),[],4,'支',A);}
+if(K.roof)add('O','上蓋',d.W,[],deckX(d).length,'支',Dk);
+return o;}
+/* 內層由前端量起。後固定軸的孔要嘛離內層的邊 10 mm 以上，要嘛整個露在外面；落在邊上就把內層縮短 */
+const inLen=d=>{const e=Math.min(STK.B.l,len(d)-15),p=len(d)/2+d.FX;return d.FX!=null&&e>p-5&&e<p+10?p-10:e;},legN=d=>Math.round(Math.hypot(len(d)/2-6,24));
+const /* 長機體的下側樑分兩段：接縫離孔至少 10 mm，而且兩邊都有內層蓋住 */
+rear=d=>{const T=len(d),ax=[T/2-d.FX,T/2,T/2+d.FX];for(let q=Math.min(STK.B.l,T-20);q>=T-inLen(d)+20;q-=5)if(ax.every(x=>Math.abs(x-q)>=10))return q;return Math.min(STK.B.l,T-20);};
+/* 兩種冰棒棍各要幾支：長的先裁，短的用剩料 */
+function sticks(d,n=d.n||1){const o={};for(const s of['A','B']){const L=[];for(const[,,l,,q,,,,k]of list(d,n))if(k===s)for(let i=0;i<q;i++)L.push(l);L.sort((a,b)=>b-a);const bin=[];for(const l of L){const i=bin.findIndex(r=>r>=l);if(i<0)bin.push(STK[s].l-l);else bin[i]-=l;}o[s]=bin.length;}return o;}
+const wood=(d,n)=>list(d,n).reduce((v,q)=>v+q[2]*STK[q[8]].w*STK[q[8]].t*q[4],0);
+/* ---------- 活動接點：由內往外一層一層疊，算出要用多長的 M3 螺絲 ---------- */
+function joints(d,n=d.n||1){const t=legS(d).t,rt=rodS(d).t,L=['腳',n*t,'w'],w=['墊片',.5,'s'],c=['隔離柱',4,'p'],K=['防鬆螺帽',4,'n'],B=['側樑兩層',2*STK.B.t,'w'],B1=['側樑外層',STK.B.t,'w'],U=['立柱',STK.B.t,'w'],pad=rt/.5+1,N=['一般螺帽',2.4,'n'],rod=['連桿',rt,'w'],G=['導桿',rt,'w'];
+const J=[['P','曲柄銷','曲柄、中腳的第二個孔和兩支連桿，串在同一支螺絲上',2,[['曲柄（螺絲頭沉進去）',1.8,'k'],c,w,['中腳',n*t,'w'],w,['前連桿',rt,'w'],w,['後連桿',rt,'w'],w,K]],
+['tf','前腳和連桿','前腳最上面的孔',2,[w,['前腳',n*t,'w'],w,rod,w,K]],['tr','後腳和連桿','後腳最上面的孔。後連桿在前連桿外面，所以要用墊片墊高，和它在曲柄銷那一端一樣高，連桿才不會歪',2,[w,['後腳',n*t,'w'],[`墊片 ${pad+1} 片`,(pad+1)*.5,'s',pad+1],rod,w,K]],
+['tm','中腳和導桿','中腳最上面的孔，導桿在內側',2,[w,G,w,w,['中腳',n*t,'w'],w,K]],
+['F','前固定軸','前腳的第二個孔。螺絲先鎖死在側樑，腳才掛上去',2,[B,U,N,c,w,['前腳',n*t,'w'],w,K]],['R','後固定軸','後腳的第二個孔，和導桿共用。螺絲先鎖死在側樑',2,[d.T!=null&&inLen(d)-10>=d.T/2+d.FX?B:B1,U,N,w,w,G,w,w,['後腳',n*t,'w'],w,K]]];
+return J.map(([id,name,why,q,s])=>{const sum=s.reduce((v,x)=>v+x[1],0);return{id,name,why,q,stack:s,sum,screw:[12,16,20,25,30,35].find(l=>l>=sum+1)};});}
+/* ---------- 重量 ---------- */
+const weigh=d=>[['ESP32',10],['L298N',30],['TT 減速馬達 2 顆',60],['電池',bat(d)?bat(d).g:0],...(d.pos.bb?[['麵包板',13]]:[]),['螺絲、螺帽、墊片',45],['電線、束帶、膠',35],['3D 列印曲柄 2 個',5]];
+/* ---------- 材料清單。單價取自 3_course_plan/course_and_materials.xlsx；null 是還沒詢價 ---------- */
+function bom(d){const t=bat(d),s=sticks(d),J=joints(d),cnt=k=>J.reduce((v,j)=>v+j.q*j.stack.filter(x=>x[0].startsWith(k)).reduce((s,x)=>s+(x[3]||1),0),0),SC={12:.7,16:.8,20:.9,25:1,30:1.1,35:1.2},len3=[...new Set(J.map(j=>j.screw))].sort((a,b)=>a-b),row=(type,name,spec,q,u,price)=>({type,name,spec,q,u,price,sum:price==null?null:price*q});
+return[...['A','B'].filter(k=>s[k]).map(k=>row('結構',`冰棒棍（${STK[k].name}）`,`${spec(STK[k])}，製作 ${s[k]}、實驗與備用 ${Math.max(4,Math.ceil(s[k]*.3))}`,s[k]+Math.max(4,Math.ceil(s[k]*.3)),'支',null)),row('結構','白膠','腳和側樑疊層用，木工用',20,'g',.18),...(d.look.paint!=='wood'?[row('結構','壓克力顏料',PAINT.find(p=>p[0]===d.look.paint)[1]+'色，每組少量共用',1,'份',null)]:[]),row('結構','熱熔膠條','底板、立柱、斜撐用',3,'條',null),row('結構','砂紙','#240',.25,'張',12),
+row('傳動','TT 減速馬達','1:48、單軸、附線',2,'顆',18),row('傳動','曲柄',`孔距 ${CR} mm，老師統一製作發放`,2,'個',.7),row('傳動','曲柄固定螺絲','M2 × 8 自攻，加墊片，從軸心鎖進去',2,'組',null),
+...len3.map(l=>row('接合',`M3 螺絲 ${l} mm`,J.filter(j=>j.screw===l).map(j=>j.name).join('、'),J.filter(j=>j.screw===l).reduce((v,j)=>v+j.q,0),'支',SC[l])),row('接合','M3 防鬆螺帽','尼龍圈',cnt('防鬆螺帽'),'個',.8),row('接合','M3 一般螺帽','固定軸鎖在側樑',cnt('一般螺帽'),'個',.4),row('接合','M3 平墊片',`外徑 7 mm 以內，用 ${cnt('墊片')}，其餘備用與調間隙`,cnt('墊片')+12,'片',.3),row('接合','M3 尼龍隔離柱','長 4 mm、無牙',cnt('隔離柱'),'個',.8),
+row('固定','束帶','2.5 × 100 mm',6,'條',.3),row('固定','背膠魔鬼氈','寬 20 mm，固定電池',d.at==='under'?.3:.15,'m',24),row('固定','泡棉雙面膠','寬 12 mm，馬達貼側樑',.2,'m',12),row('固定','絕緣膠帶','',.1,'捲',15),
+row('電控','ESP32 開發板','30 腳，WROOM-32，已焊排針',1,'片',207),row('電控','L298N 馬達驅動板','有螺絲端子',1,'片',75),row('電控','M3 尼龍柱與螺絲','6 mm 高，穿過底板',8,'組',1.5),row('電控','18650 兩節電池盒',`約 ${t.l} × ${t.w} × ${t.h} mm，附開關、帶線`,1,'個',t.price),row('電控','麵包板','46 × 35 × 10 mm，17 × 5 × 2 排，背膠',1,'片',null),row('電控','杜邦線 母對母','20 cm，L298N 接 ESP32，用 8 備 2',10,'條',1.25),row('電控','18650 充電電池','平頭或尖頭依電池盒，老師保管、充電',2,'顆',null),row('電控','USB 傳輸線','可以傳資料的，頭型看 ESP32，全班輪流用',1,'條',null),...(d.pos.bb?[row('加分','杜邦線 公對母','20 cm，麵包板接 ESP32',5,'條',1.25),row('加分','LED 燈','5 mm，顏色自選',1,'個',null),row('加分','電阻 220 Ω','1/4 W',1,'個',null),row('加分','有源蜂鳴器模組','3.3 V，三支腳',1,'個',null)]:[])];}
+const total=d=>bom(d).reduce((s,r)=>s+(r.sum||0),0);
+/* ---------- 設計檔：匯出、讀回 ---------- */
+const LOGK=['date','see','why','fix','ok'],obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),clean=v=>(v||'').replace(/[\u0000-\u001f\u007f]/g,' ');
+const pack=(d,extra={})=>JSON.stringify({app:'hexapod',...extra,design:{...d,v:6}},null,1);
+/* 只挑認得的欄位、逐一檢查範圍；有一項不對就整份不收，原本的設計不動 */
+function unpack(text){let j;try{j=JSON.parse(text);}catch(e){return{err:'這個檔案不是設計檔。'};}const s=obj(j)&&j.app==='hexapod'&&j.design;if(!obj(s))return{err:'這個檔案不是六足的設計檔。'};if(![3,4,5,6].includes(s.v))return{err:'這是舊版的設計檔，尺寸規則不同，請重新設計。'};
+const d=blank(),note=[];for(const[k,n]of[['leg','腳'],['rod','連桿'],['deck','底板']]){const v=s.v===3?'A':k==='rod'&&s.v<6?s.leg:s[k];if(v==null)continue;if(v!=='A'&&v!=='B')return{err:`檔案裡${n}用的冰棒棍不對，沒有讀入。`};d[k]=v;} /* v3 只有一種冰棒棍，讀成窄棒；v3、v4 的機體長度由軸距決定 */
+for(const k of KEYS){const v=k==='T'&&s.v<5?(typeof s.FX==='number'?2*s.FX+20:null):s[k];if(v==null)continue;const f=FIELD[k];if(typeof v!=='number'||v<f.min||v>f.max||(v-f.min)%f.step)return{err:`檔案裡的「${f.name}」不對，沒有讀入。`};d[k]=v;}
+/* v5 以前曲柄可以選 10、15、20，電池有四種。現在都只剩一種，讀入時換掉並說明 */if(s.r!=null&&s.r!==CR){if(s.v>5||![15,20].includes(s.r))return{err:'檔案裡的「曲柄長度」不對，沒有讀入。'};note.push(`曲柄從 ${s.r} mm 換成統一的 ${CR} mm，請重看步態`);}
+if(s.bat!=null&&s.bat!=='li2'){if(s.v>5||!OLDBAT.includes(s.bat))return{err:'檔案裡的電池不對，沒有讀入。'};note.push('電池換成 18650 兩節，請重看底板位置');}if(s.at!=null){if(!PLACE.some(p=>p[0]===s.at))return{err:'檔案裡的電池位置不對，沒有讀入。'};d.at=s.at;}if(s.v<5){if(![0,1,2].includes(s.top))return{err:'檔案裡的側欄設定不對，沒有讀入。'};d.look.side=s.top>0?2:0;d.look.roof=s.top>1?1:0;}else{const l=s.look;if(!obj(l)||!LK.every(k=>Number.isInteger(l[k])&&l[k]>=0&&l[k]<LOOK[k][1].length)||!PAINT.some(p=>p[0]===l.paint))return{err:'檔案裡的外觀設定不對，沒有讀入。'};for(const k of[...LK,'paint'])d.look[k]=l[k];/* v5 的前後兩端是車子造型，已經換成昆蟲造型 */if(s.v<6&&FREE.some(k=>l[k])){for(const k of FREE)d.look[k]=0;note.push('前側、後側的造型換新，請到「外觀」重選');}}if(s.pos!==undefined&&!obj(s.pos))return{err:'檔案裡的零件位置不對，沒有讀入。'};
+for(const i of['esp','drv','bat','bb']){const p=s.pos&&s.pos[i];if(p==null)continue;if(!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)||!hasBody(d)||p[0]%5||p[1]%5||Math.abs(p[0])>lim(d)[0]||Math.abs(p[1])>lim(d)[1]||![0,1,2,3].includes(p[2]))return{err:'檔案裡的零件位置不對，沒有讀入。'};d.pos[i]=[p[0],p[1],p[2]];}
+if(d.pos.bat&&d.at!=='top')return{err:'檔案裡的電池位置不對，沒有讀入。'};
+if(s.log!==undefined){const ok=v=>v===undefined||typeof v==='string'&&v.length<=200;if(!Array.isArray(s.log)||s.log.length>60||!s.log.every(r=>obj(r)&&LOGK.every(k=>ok(r[k]))&&['','1',undefined].includes(r.ok)))return{err:'檔案裡的測試紀錄不對，沒有讀入。'};d.log=s.log.map(r=>Object.fromEntries(LOGK.map(k=>[k,clean(r[k])])));}
+return{d,note:note.length?note.join('；')+'。':''};}
+/* 基本款：腳全部同一種、連桿全部同一種，做起來最簡單，走得動但不快 */
+const BASIC={FX:50,S:100,a:60,C:60,L:70,G:70,n:1,leg:'A',rod:'A'};
+/* 「認識全機」示範用的一整台 */
+const FULL={...blank(),...BASIC,T:130,W:90,deck:'B',bat:'li2',at:'top',pos:{drv:[-40,20,1],esp:[35,-25,0],bat:[25,25,0],bb:[-40,-25,0]}};
+return{CR,OPT,FREE,tail,rodS,STK,spec,legS,deckS,legLen,rodLen,deckX,wood,joints,BASIC,FULL,LOOK,LK,PAINT,posts,minT,short,eff,inLen,legN,FIELD,KEYS,LINKS,PARTS,BATS,PLACE,blank,bat,len,hasBody,hasLinks,ready,missing,P,cond,comp,size,rect,onDeck,inner,lim,layout,list,rear,sticks,weigh,bom,total,pack,unpack};})();
+if(typeof module!=='undefined')module.exports=DS;
