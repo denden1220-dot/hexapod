@@ -76,6 +76,7 @@ const u=drv.userData;u.ja.visible=n<2||b==='jump';u.jb.visible=n<2;const v=(w,on
 const pw=mode!=='wire'||step===9,e=pw&&out&&(mode==='wire'||out.esp&&!out.reset)||mode==='wire'&&step===8;bat.userData.sw(pw);u.led.userData.on(pw);esp.userData.led.userData.on(e);if(out)screen();
 const run=mode!=='wire'&&out;for(const t of TAGS){if(t.k==='mL')t.t='左馬達'+(run?'：'+word(out.L):'');if(t.k==='mR')t.t='右馬達'+(run?'：'+word(out.R):'');if(t.k==='esp')t.t='ESP32'+(run&&!out.esp?'：沒電':run&&out.reset?'：重新開機':'');t.show=tagsOn&&(typeof t.k==='string'?mode!=='wire'||step===1||t.k[0]==='m':mode==='wire'&&t.k===step);}};
 $('lc-home').onclick=ST.home;$('lc-top').onclick=()=>ST.go({a:0,e:1.5});$('lc-tag').onclick=()=>{tagsOn=!tagsOn;$('lc-tag').setAttribute('aria-pressed',tagsOn);sync();};
-draw=dt=>{clock+=dt;play();M.forEach((m,i)=>m.k.rotation.z=-ang[i]);for(const t of TAGS)if(t.show)t.p=t.p0();ST.render(dt,[0,14,8],TAGS);};
+const PUT={esp:()=>esp.visible,drv:()=>drv.visible,mL:()=>M[0].g.visible,mR:()=>M[1].g.visible,bat:()=>batG.visible,1:()=>M[0].g.visible};
+draw=dt=>{clock+=dt;play();/* 零件還沒放上來，先不要出現它的標籤 */M.forEach((m,i)=>m.k.rotation.z=-ang[i]);const see=TAGS.filter(t=>t.show&&(PUT[t.k]||(()=>true))());for(const t of see)t.p=t.p0();ST.render(dt,[0,14,8],see);};
 sync();replay();}
 return{src,scene:()=>scene,show,frame,setMode,goStep,force:id=>{if(mode!=='bug')setMode('bug');newBug(id);},state:()=>({mode,step,cmd,link,bug:bug&&bug.id,out}),cmd:c=>{cmd=c;apply();}};})();

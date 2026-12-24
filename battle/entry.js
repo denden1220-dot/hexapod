@@ -1,15 +1,15 @@
 // 參賽設計：讀模擬頁匯出的設計檔，算上場檢查與性能，產生會走的機器人
 const DESIGN=(()=>{const req=typeof DS==='undefined',DS_=req?require('../design.js'):DS,SK_=req?require('../stick.js'):SK,F=req?require('./field.js').FIELD:FIELD,{M,feet,cycle,gap}=SK_;
 /* 摩擦、碎石與打滑的係數是假設值。[名稱, 摩擦, 重量 g] */
-const FOOT={wood:['木頭直接著地',.35,0],band:['纏橡皮筋',.6,3],pad:['貼止滑墊',.8,6]},PLAN={hill:'每圈爬坡',flat:'每圈平地',mix:'先爬坡，失敗就改走平地'};
+const FOOT={wood:['木頭直接著地',.35,0],band:['纏橡皮筋',.6,3],pad:['貼止滑墊',.8,6]},PLAN={hill:'每圈爬坡',flat:'每圈平地',mix:'爬不上就改平地'};
 const use=q=>SK_.set(q.d.design),TQ=80,RPM=55;
 /* 上場資料：設計一律重新檢查，其他欄位只收認得的 */
-const clean=o=>{if(!o||typeof o!=='object')throw new Error('這不是六足設計檔。');const u=DS_.unpack(JSON.stringify({app:'hexapod',design:o.design}));if(u.err)throw new Error(u.err);return{design:u.d,note:u.note,team:String(o.team??'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,10)||'未命名',foot:Object.hasOwn(FOOT,o.foot)?o.foot:'wood',plan:Object.hasOwn(PLAN,o.plan)?o.plan:'mix',sync:o.sync===true};};
+const clean=o=>{if(!o||typeof o!=='object')throw new Error('這不是六足設計檔。');const u=DS_.unpack(JSON.stringify({app:'hexapod',design:o.design}));if(u.err)throw new Error(u.err);/* 測試紀錄用不到，不留在共用電腦 */u.d.log=[];return{design:u.d,note:u.note,team:String(o.team??'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,10)||'未命名',foot:Object.hasOwn(FOOT,o.foot)?o.foot:'wood',plan:Object.hasOwn(PLAN,o.plan)?o.plan:'mix',sync:o.sync===true};};
 /* 讀設計檔。檔案裡沒有隊名，用檔名當隊名 */
 const parse=(t,name='')=>{const u=DS_.unpack(String(t));if(u.err)throw new Error(u.err);return{...clean({design:u.d,team:name}),note:u.note};};
 const NM={esp:'ESP32',drv:'L298N',bat:'電池盒'};
 const perf=e=>{const d=e.design,bad=[],warn=[],no=(...b)=>({d:e,ok:false,bad:b,warn}),miss=DS_.missing(d);if(miss.length)return no('還沒決定：'+miss.join('、'));const lay=DS_.layout(d);if(lay.bad.size)return no(lay.msg[0].replace(/。$/,''));if(lay.wait.length)return no('還沒放到底板上：'+lay.wait.map(i=>NM[i]).join('、'));if(!DS_.cond(d).every(c=>c.ok))return no('連桿會卡死，轉不了一圈');
-SK_.set(d);const p=DS_.P(d),n=d.n,[,mu,fm]=FOOT[e.foot],load=fm+(e.sync?8:0),c=cycle(p,p,n,load);if(!c)return no('連桿會卡死，轉不了一圈');const m=SK_.mass(n,load),q=M.rate(p),g=gap(p),step=Math.abs(c.x),vf=SK_.vf();if(g<0)bad.push('中腳會撞到前後腳');if(c.sf<1)bad.push('腳會斷');if(step<15)bad.push('幾乎走不動');
+SK_.set(d);const p=DS_.P(d),n=d.n,[,mu,fm]=FOOT[e.foot],load=fm+(e.sync?8:0),c=cycle(p,p,n,load);if(!c)return no('連桿會卡死，轉不了一圈');const m=SK_.mass(n,load),q=M.rate(p);if(!q)return no('有的角度會站不穩');const g=gap(p),step=Math.abs(c.x),vf=SK_.vf();if(g<0)bad.push('中腳會撞到前後腳');if(c.sf<1)bad.push('腳會斷');if(step<15)bad.push('幾乎走不動');
 const u0=c.use*(.7+.6*mu);if(u0>=.95)bad.push('馬達推不動');const slope=deg=>{const r=deg*Math.PI/180,k=Math.tan(r)/(.75*mu),u=u0+m/1000*9.81*Math.sin(r)*(step/6.283)/.5/2/TQ/vf;return k>=1||u>=.95?0:1-.6*k*k;};let max=0;for(let a=1;a<=35;a++)if(slope(a)>0)max=a;
 /* 有的連桿組合馬達正轉會倒著走，把馬達線對調就好 */
 return{d:e,p,n,ok:!bad.length,bad,warn,m,use:u0,rpm:RPM*vf,tqMax:TQ*vf,sgn:c.x<0?-1:1,step,tilt:c.tilt,sf:c.sf,lift:q.lift,v:step/10*RPM*vf*(1-u0)/60,max,slope,rock:Math.max(.3,Math.min(.95,.7*q.lift/16)),rad:(d.W/2+20)/10};};

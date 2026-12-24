@@ -16,7 +16,7 @@ move(f0,f1,s){let W=0,mx=0,mz=0,dx=0,dz=0;s.ids.forEach((i,n)=>{const w=s.w[n]+.
 s.ids.forEach((i,n)=>{const w=s.w[n]+.02,x=f0[i][0]-mx,z=f0[i][1]-mz,u=f0[i][0]-f1[i][0]-dx,v=f0[i][1]-f1[i][1]-dz;num+=w*(z*u-x*v);den+=w*(x*x+z*z);});const o=num/den;let slip=0;
 const tx=dx-o*mz,tz=dz+o*mx;s.ids.forEach((i,n)=>{slip+=s.w[n]*Math.hypot(f0[i][0]-f1[i][0]-tx-o*f0[i][1],f0[i][1]-f1[i][1]-tz+o*f0[i][0]);});return{x:tx,z:tz,o,slip};},
 // 轉一圈的表現
-rate(p,phase=Math.PI,sl=1,sr=1){if(!Mech.turns(p))return null;const N=360;let x=0,z=0,h=0,slip=0,lo=1e9,hi=-1e9,pit=0,lift=[1e9,-1e9];for(let i=0;i<N;i++){const t=-i*2*Math.PI/N,d=-2*Math.PI/N,g=q=>Mech.feet(Mech.side(p,q*sl),Mech.side(p,q*sr+phase)),f0=g(t),f1=g(t+d),s=Mech.support(f0),m=Mech.move(f0,f1,s);
+rate(p,phase=Math.PI,sl=1,sr=1){if(!Mech.turns(p))return null;const N=360;let x=0,z=0,h=0,slip=0,lo=1e9,hi=-1e9,pit=0,lift=[1e9,-1e9];for(let i=0;i<N;i++){const t=-i*2*Math.PI/N,d=-2*Math.PI/N,g=q=>Mech.feet(Mech.side(p,q*sl),Mech.side(p,q*sr+phase)),f0=g(t),f1=g(t+d),s=Mech.support(f0);if(!s)return null;const m=Mech.move(f0,f1,s);
 x+=m.x*Math.cos(h)+m.z*Math.sin(h);z+=-m.x*Math.sin(h)+m.z*Math.cos(h);h+=m.o;slip+=m.slip;lo=Math.min(lo,-s.k0);hi=Math.max(hi,-s.k0);pit=Math.max(pit,Math.atan(Math.hypot(s.k1,s.k2)));lift=[Math.min(lift[0],f0[1][2]),Math.max(lift[1],f0[1][2])];}
 return{x,z,turn:h*180/Math.PI,slip,bob:hi-lo,tilt:pit*180/Math.PI,lift:lift[1]-lift[0]};}
 };

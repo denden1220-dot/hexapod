@@ -33,7 +33,7 @@ const BOOST=(def.boost||[]).map(([k,u])=>{const p=LINE[k],i=Math.min(p.length-2,
 const cfg={UP:.8,SLOW:.7}; // 假設：上坡剩八成步幅，碎石剩七成
 const box=(b,x,y,r)=>{const u=Math.max(b[0],Math.min(b[2],x)),v=Math.max(b[1],Math.min(b[3],y));return Math.hypot(x-u,y-v)<r;};
 /* 一圈的檢查點，px 是上一步的 x：先從下往上爬過坡、或走到平地最右邊，再從右往左過上方直線，再經過左直道中段，最後到左下角 */
-const gate=(c,px)=>{if(c.cp===0){if(Math.abs(c.x-170)<16){if(c.y>70&&c.y<100)c.low=1;if(c.low&&c.y>140&&c.y<170)c.via=1;}if(c.x>300)c.via=1;if(c.via&&px>=150&&c.x<150&&c.y>165){c.cp=1;c.via=c.mid=c.low=0;}}if(c.cp===1){if(c.x<80&&c.y>95&&c.y<145)c.mid=1;if(c.mid&&c.y<60&&c.x<70){c.cp=2;c.mid=0;}}};
+const gate=(c,px)=>{if(c.cp===0){if(Math.abs(c.x-170)<20){if(c.y>70&&c.y<100)c.low=1;if(c.low&&c.y>140&&c.y<170)c.via=1;}if(c.x>300)c.via=1;if(c.via&&px>=150&&c.x<150&&c.y>165){c.cp=1;c.via=c.mid=c.low=0;}}if(c.cp===1){if(c.x<80&&c.y>95&&c.y<145)c.mid=1;if(c.mid&&c.y<60&&c.x<70){c.cp=2;c.mid=0;}}};
 class Bot{constructor(wait=0,slot=0){this.wait=wait;this.slot=slot;this.reset();}
 reset(){this.x=STARTX-4-this.slot*0;this.y=27;this.h=0;this.tL=0;this.tR=Math.PI;this.t=-this.wait;this.laps=[];this.mark=0;this.cp=0;this.via=0;this.mid=0;this.low=0;this.out=0;this.isOut=false;this.hit=false;this.i=0;this.r=null;this.turning=false;this.cmd='S';this.pit=0;this.z=0;SK.set(D0);this.f=feet(P,P,0,Math.PI);this.sup=M.support(this.f);}
 get on(){return this.t>=0;}
