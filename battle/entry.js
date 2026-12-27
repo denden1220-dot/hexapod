@@ -4,7 +4,7 @@ const DESIGN=(()=>{const req=typeof DS==='undefined',DS_=req?require('../design.
 const FOOT={wood:['木頭直接著地',.35,0],band:['纏橡皮筋',.6,3],pad:['貼止滑墊',.8,6]},PLAN={hill:'每圈爬坡',flat:'每圈平地',mix:'爬不上就改平地'};
 const use=q=>SK_.set(q.d.design),TQ=80,RPM=55;
 /* 上場資料：設計一律重新檢查，其他欄位只收認得的 */
-const clean=o=>{if(!o||typeof o!=='object')throw new Error('這不是六足設計檔。');const u=DS_.unpack(JSON.stringify({app:'hexapod',design:o.design}));if(u.err)throw new Error(u.err);/* 測試紀錄用不到，不留在共用電腦 */u.d.log=[];return{design:u.d,note:u.note,team:String(o.team??'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,10)||'未命名',foot:Object.hasOwn(FOOT,o.foot)?o.foot:'wood',plan:Object.hasOwn(PLAN,o.plan)?o.plan:'mix',sync:o.sync===true};};
+const clean=o=>{if(!o||typeof o!=='object')throw new Error('這不是六足設計檔。');const u=DS_.unpack(JSON.stringify({app:'hexapod',design:o.design}));if(u.err)throw new Error(u.err);/* 測試紀錄用不到，不留在共用電腦 */u.d.log=[];u.d.done=[];u.d.meas={};return{design:u.d,note:u.note,team:String(o.team??'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,10)||'未命名',foot:Object.hasOwn(FOOT,o.foot)?o.foot:'wood',plan:Object.hasOwn(PLAN,o.plan)?o.plan:'mix',sync:o.sync===true};};
 /* 讀設計檔。檔案裡沒有隊名，用檔名當隊名 */
 const parse=(t,name='')=>{const u=DS_.unpack(String(t));if(u.err)throw new Error(u.err);return{...clean({design:u.d,team:name}),note:u.note};};
 const NM={esp:'ESP32',drv:'L298N',bat:'馬達電池',b2:'ESP32 電池',bb:'麵包板'};

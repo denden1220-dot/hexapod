@@ -30,7 +30,7 @@ const LOOK={front:['前側',['不裝','觸角','大顎','複眼','獨角']],back
 const PAINT=[['wood','原木','#e3c795'],['red','紅','#b8392c'],['orange','橘','#d9762b'],['yellow','黃','#dcae2f'],['green','綠','#3f8a5a'],['blue','藍','#2f6da8'],['black','黑','#2f3638'],['white','白','#eceae2'],['bee','黃黑條紋','#dcae2f'],['lady','紅底黑點','#b8392c']];
 /* 整組造型：按一次放好，再自己改。側欄、上蓋會影響材料，不跟著換 */const THEME=[['螞蟻',{front:1,back:0,rear:0,paint:'black'}],['獨角仙',{front:4,back:1,rear:0,paint:'black'}],['瓢蟲',{front:1,back:1,rear:0,paint:'lady'}],['蜜蜂',{front:1,back:0,rear:3,paint:'bee'}],['蠍子',{front:2,back:0,rear:1,paint:'orange'}],['蜻蜓',{front:3,back:0,rear:3,paint:'blue'}],['刺蝟蟲',{front:3,back:2,rear:2,paint:'green'}],['都不裝',{front:0,back:0,rear:0,paint:'wood'}]];
 const LK=Object.keys(LOOK),look0=()=>({...Object.fromEntries(LK.map(k=>[k,0])),paint:'wood'}),posts=d=>d.look.side>0||d.look.roof>0;
-const blank=()=>({v:8,r:CR,leg:null,rod:null,deck:null,...Object.fromEntries(KEYS.map(k=>[k,null])),bat:'li2',at:null,look:look0(),pos:{esp:null,drv:null,bat:null,b2:null,bb:null},log:[]});
+const blank=()=>({v:9,r:CR,leg:null,rod:null,deck:null,...Object.fromEntries(KEYS.map(k=>[k,null])),bat:'li2',at:null,look:look0(),pos:{esp:null,drv:null,bat:null,b2:null,bb:null},log:[],done:[],meas:{}});
 const bat=d=>BATS.find(b=>b.id===d.bat)||null,len=d=>d.T,hasBody=d=>d.T!=null&&d.W!=null,LINKS=['FX','S','a','L','Sm','C','G','Sr','ar','Lr'];
 /* 機體夠長時，尾端下方也放得下一支底撐，不會碰到馬達 */const tail=d=>d.T>=130;
 /* 固定軸到側樑端至少留 10 mm，不然鑽孔會裂 */
@@ -108,10 +108,10 @@ row('固定','束帶','2.5 × 100 mm',6,'條',.3),row('固定','背膠魔鬼氈'
 row('電控','ESP32 開發板','30 腳，WROOM-32，已焊排針',1,'片',207),row('電控','L298N 馬達驅動板','有螺絲端子',1,'片',75),row('電控','M3 尼龍柱與螺絲','6 mm 高，穿過底板',8,'組',1.5),row('電控','18650 兩節電池盒',`約 ${t.l} × ${t.w} × ${t.h} mm，附開關、帶線，接 L298N`,1,'個',t.price),row('電控','18650 單節電池板',`${BATS[1].real}，附 5 V 升壓、開關、USB 孔，接 ESP32`,1,'個',null),row('電控','短 USB 線','10 到 15 cm，單節電池板接 ESP32，頭型看 ESP32',1,'條',null),row('電控','杜邦線 母對母','20 cm，L298N 接 ESP32，用 7 備 3',10,'條',1.25),row('電控','18650 充電電池','平頭或尖頭依電池盒，老師保管、充電。馬達 2 顆、ESP32 1 顆',3,'顆',null),row('電控','USB 傳輸線','上傳程式用，要能傳資料，全班輪流用',1,'條',null),...(d.pos.bb?[row('加分','麵包板','46 × 35 × 10 mm，17 × 5 × 2 排，背膠',1,'片',null),row('加分','杜邦線 公對母','20 cm，麵包板接 ESP32',5,'條',1.25),row('加分','LED 燈','5 mm，顏色自選',1,'個',null),row('加分','電阻 220 Ω','1/4 W',1,'個',null),row('加分','有源蜂鳴器模組','3.3 V，三支腳',1,'個',null)]:[])];}
 const total=d=>bom(d).reduce((s,r)=>s+(r.sum||0),0);
 /* ---------- 設計檔：匯出、讀回 ---------- */
-const LOGK=['date','see','why','fix','ok'],obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),clean=v=>(v||'').replace(/[\u0000-\u001f\u007f]/g,' ');
-const pack=(d,extra={})=>JSON.stringify({app:'hexapod',...extra,design:{...d,v:8}},null,1);
+/* 實測：左側、右側單側試跑，整機 */const MEAS=['ol','or','all'],LOGK=['date','see','why','fix','ok'],obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),clean=v=>(v||'').replace(/[\u0000-\u001f\u007f]/g,' ');
+const pack=(d,extra={})=>JSON.stringify({app:'hexapod',...extra,design:{...d,v:9}},null,1);
 /* 只挑認得的欄位、逐一檢查範圍；有一項不對就整份不收，原本的設計不動 */
-function unpack(text){let j;try{j=JSON.parse(text);}catch(e){return{err:'這個檔案不是設計檔。'};}const s=obj(j)&&j.app==='hexapod'&&j.design;if(!obj(s))return{err:'這個檔案不是六足的設計檔。'};if(Number.isInteger(s.v)&&s.v>8)return{err:'這是比較新的版本做的設計檔，請重新整理網頁再讀一次。'};if(![3,4,5,6,7,8].includes(s.v))return{err:'這是舊版的設計檔，尺寸規則不同，請重新設計。'};
+function unpack(text){let j;try{j=JSON.parse(text);}catch(e){return{err:'這個檔案不是設計檔。'};}const s=obj(j)&&j.app==='hexapod'&&j.design;if(!obj(s))return{err:'這個檔案不是六足的設計檔。'};if(Number.isInteger(s.v)&&s.v>9)return{err:'這是比較新的版本做的設計檔，請重新整理網頁再讀一次。'};if(![3,4,5,6,7,8,9].includes(s.v))return{err:'這是舊版的設計檔，尺寸規則不同，請重新設計。'};
 const d=blank(),note=[];for(const[k,n]of[['leg','腳'],['rod','連桿'],['deck','底板']]){const v=s.v===3?'A':k==='rod'&&s.v<6?s.leg:s[k];if(v==null)continue;if(v!=='A'&&v!=='B')return{err:`檔案裡${n}用的冰棒棍不對，沒有讀入。`};d[k]=v;} /* v3 只有一種冰棒棍，讀成窄棒；v3、v4 的機體長度由軸距決定 */
 for(const k of KEYS){const v=k==='T'&&s.v<5?(typeof s.FX==='number'?2*s.FX+20:null):s.v<8&&OLDK[k]?s[OLDK[k]]:s[k];if(v==null)continue;const f=FIELD[k];if(typeof v!=='number'||v<f.min||v>f.max||(v-f.min)%f.step)return{err:`檔案裡的「${f.name}」不對，沒有讀入。`};d[k]=v;}
 /* v5 以前曲柄可以選 10、15、20，電池有四種。現在都只剩一種，讀入時換掉並說明 */if(s.r!=null&&s.r!==CR){if(s.v>5||![15,20].includes(s.r))return{err:'檔案裡的「曲柄長度」不對，沒有讀入。'};note.push(`曲柄從 ${s.r} mm 換成統一的 ${CR} mm，請重看步態`);}
@@ -120,6 +120,8 @@ for(const i of['esp','drv','bat','b2','bb']){const p=s.pos&&s.pos[i];if(p==null)
 if(d.pos.bat&&d.at!=='top')return{err:'檔案裡的電池位置不對，沒有讀入。'};
 /* v6 以前只有一個電池盒 */if(s.v<7&&hasBody(d))note.push('多了 ESP32 專用的電池，請到「結構」放到底板上');
 if(s.log!==undefined){const ok=v=>v===undefined||typeof v==='string'&&v.length<=200;if(!Array.isArray(s.log)||s.log.length>60||!s.log.every(r=>obj(r)&&LOGK.every(k=>ok(r[k]))&&['','1',undefined].includes(r.ok)))return{err:'檔案裡的測試紀錄不對，沒有讀入。'};d.log=s.log.map(r=>Object.fromEntries(LOGK.map(k=>[k,clean(r[k])])));}
+/* v9 多了手冊的打勾和實測；舊檔沒有，當成空的 */if(s.done!==undefined){if(!Array.isArray(s.done)||s.done.length>120||!s.done.every(k=>typeof k==='string'&&/^[a-z]{2,6}\.\w{1,4}@[0-9a-z]{1,8}$/.test(k)))return{err:'檔案裡的手冊進度不對，沒有讀入。'};d.done=[...new Set(s.done)];}
+if(s.meas!==undefined){const ok=(q,k)=>obj(q)&&typeof q.s==='string'&&/^[0-9a-z]{1,8}$/.test(q.s)&&Array.isArray(q.v)&&q.v.length<=(k==='all'?18:5)&&q.v.some(v=>v!==null)&&q.v.every(v=>v===null||typeof v==='number'&&v>=0&&v<=9999);if(!obj(s.meas)||!Object.keys(s.meas).every(k=>MEAS.includes(k)&&ok(s.meas[k],k)))return{err:'檔案裡的實測數字不對，沒有讀入。'};for(const k in s.meas)d.meas[k]={s:s.meas[k].s,v:[...s.meas[k].v]};}
 return{d,note:note.length?note.join('；')+'。':''};}
 /* 基本款：腳全部同一種、連桿全部同一種，做起來最簡單，走得動但不快 */
 const BASIC={FX:50,S:100,a:60,L:70,Sm:100,C:60,G:70,Sr:100,ar:60,Lr:70,n:1,leg:'A',rod:'A'};
