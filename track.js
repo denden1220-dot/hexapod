@@ -8,7 +8,7 @@ const place=(q,f)=>{const c=Math.cos(q.h),s=Math.sin(q.h);return[q.x+f[0]*c+f[1]
 /* 扣掉腳下地面的高度，再找三個支撐點，斜坡和平地就用同一套規則 */
 const onGround=(q,f)=>f.map(p=>[p[0],p[1],p[2]-ground(...place(q,p))]);
 /* 每隻腳一圈裡離地最高的高度，取最低的那隻。ph 是左右曲柄錯開多少，pr 是右側尺寸 */
-function liftOf(p,ph=Math.PI,pr=p){const o=[0,0,0,0,0,0];for(let i=0;i<180;i++){const t=-i*TAU/180,f=SK0.feet(p,pr,t,t+ph),s=f&&SK0.M.support(f);if(!s)return NaN;f.forEach((q,j)=>o[j]=Math.max(o[j],q[2]-(s.k0+s.k1*q[0]+s.k2*q[1])));}return Math.min(...o);}
+function liftOf(p,ph=Math.PI,pr=p){const o=[0,0,0,0,0,0];for(let i=0;i<180;i++){const t=-i*TAU/180,f=SK0.pts(p,pr,t,t+ph),s=f&&SK0.M.support(f);if(!s)return NaN;o.forEach((_,j)=>{const q=f[j];o[j]=Math.max(o[j],q[2]-(s.k0+s.k1*q[0]+s.k2*q[1]));});}return Math.min(...o);}
 const ROUTE={hill:['爬坡近路',`${F.DEG}° 斜坡，馬達要出力`],flat:['平地遠路','彎道多，比較長']};
 /* 一圈分五段：[名稱, 說明] */
 const parts=r=>[['起跑','走到分岔口'],ROUTE[r],['碎石彎','腳要抬高，不然會慢'],['擋板','左彎右繞，撞到會卡住'],['減速條','最後直線，回到終點']];

@@ -60,7 +60,7 @@ function drive(k){if(!on||auto||car.err||q.end)return;fly=-1;if(!go&&!q.t&&k!=='
 if(q.blk&&!was){shake=calm?0:1;const[a,b]=BLK[q.blk].slice(0,-1).split('，');big(a,b+(q.blk==='bar'?'，再繞開':''),'low warn',1.6);}const n=q.sp.length;if(n>seen){seen=n;big(parts()[n-1][0]+' 通過',mmss(q.sp[n-1]),'low',1.5);}}
 function tick(dt){if(!on||!car||car.err)return null;if(cd>0){const a=Math.ceil(cd-.2);cd-=dt;const b=Math.ceil(cd-.2);if(cd<=0){cd=0;go=true;big('GO','','',.8);panel();}else if(b!==a||!msgT)b>0&&big(String(b),'','',1);}
 else if(go&&!q.end){const n=Math.max(1,Math.ceil(dt*speed/.05)),h=dt*speed/n,was=q.blk;for(let i=0;i<n&&!q.end;i++){if(!auto&&!q.t&&q.cmd==='S')break;T.step(car,q,h,auto);const[X,Y]=T.cm(q.x,q.z);if(q.sp.length<2){if(X>215)way='flat';else if(Math.abs(X-170)<27&&Y>70&&Y<170)way='hill';}}const l=trail[trail.length-1];if(!l||Math.hypot(q.x-l[0],q.z-l[1])>8)trail.push([q.x,q.z]);if(q.end)go=false;hook.cmd?.(q.cmd);news(was);panel();}
-const F=SK.feet(car.p,car.p,q.l,q.r);return{F,sup:SK.M.support(T.onGround(q,F)),q};}
+const F=SK.pts(car.p,car.p,q.l,q.r);return{F:F.slice(0,6),sup:SK.M.support(T.onGround(q,F)),q};}
 function show(v,d,h){on=v;if(h)hook=h;if(group)group.visible=v;if(!v){fly=-1;return;}D=d;car=T.car(D);mine=null;calc();reset();table();view(mode);/* 第一次進來先飛一圈看賽道 */if(!flown&&!car.err&&!calm){flown=true;fly=0;shotI=-1;}}
 view('chase');
 return{manual:()=>!auto&&!car?.err,build,clear:()=>{batch++;keep=[];$('rc-say').textContent='';$('mp-old').replaceChildren();},show,tick,drive,reset,view,camera,state:()=>({q,car,go,auto,keep,mine,mode,fly,cd}),add,ground:(x,z)=>on?T.ground(x,z):0,place:p=>T.place(q,p)};})();
