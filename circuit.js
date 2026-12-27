@@ -129,6 +129,7 @@ void command() {
     case 'S': drive(0, 0);   break;  // 停止
     case '1': nudge(1, 0);   break;  // 左邊轉一點
     case '2': nudge(0, 1);   break;  // 右邊轉一點
+    default:  drive(0, 0);           // 看不懂的字，先停車
   }
   web.send(200, "text/plain", "ok");
 }
