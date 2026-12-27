@@ -96,6 +96,9 @@ const J=[['F','前固定軸','前腳的第二個孔。螺絲先鎖死在側樑�
 return J.map(([id,name,why,q,s])=>{const sum=s.reduce((v,x)=>v+x[1],0);return{id,name,why,q,stack:s,sum,screw:[12,16,20,25,30,35].find(l=>l>=sum+1)};});}
 /* ---------- 重量 ---------- */
 const weigh=d=>[['ESP32',10],['L298N',30],['TT 減速馬達 2 顆',60],['馬達電池',bat(d)?bat(d).g:0],['ESP32 電池',BATS[1].g],...(d.pos.bb?[['麵包板',13]]:[]),['螺絲、螺帽、墊片',45],['電線、束帶、膠',35],['3D 列印曲柄 2 個',5]];
+/* 重心在哪裡（mm，x 向前、z 向右，原點是馬達軸）。底板上的零件照擺放位置算，還沒放的當成在正中間；
+馬達本體在軸的後面，取中點；木頭、腳、螺絲、電線左右前後大致對稱，都算在正中間 */
+const MOTORX=-24,cg=d=>{const g=id=>comp(d,id).g,on=onDeck(d).filter(i=>d.pos[i]).map(i=>[i,g(i),d.pos[i][0],d.pos[i][1]]),l=[...on,['motor',60,MOTORX,0]],m=weigh(d).reduce((s,q)=>s+q[1],0)+(hasLinks(d)&&hasBody(d)?wood(d,d.n||1)*.00065:60);return{x:l.reduce((s,q)=>s+q[1]*q[2],0)/m,z:l.reduce((s,q)=>s+q[1]*q[3],0)/m,m,parts:l};};
 /* ---------- 材料清單。單價取自 3_course_plan/course_and_materials.xlsx；null 是還沒詢價 ---------- */
 function bom(d){const t=bat(d),s=sticks(d),J=joints(d),cnt=k=>J.reduce((v,j)=>v+j.q*j.stack.filter(x=>x[0].startsWith(k)).reduce((s,x)=>s+(x[3]||1),0),0),SC={12:.7,16:.8,20:.9,25:1,30:1.1,35:1.2},len3=[...new Set(J.map(j=>j.screw))].sort((a,b)=>a-b),row=(type,name,spec,q,u,price)=>({type,name,spec,q,u,price,sum:price==null?null:price*q});
 return[...['A','B'].filter(k=>s[k]).map(k=>row('結構',`冰棒棍（${STK[k].name}）`,`${spec(STK[k])}，製作 ${s[k]}、實驗與備用 ${Math.max(4,Math.ceil(s[k]*.3))}`,s[k]+Math.max(4,Math.ceil(s[k]*.3)),'支',null)),row('結構','白膠','腳和側樑疊層用，木工用',20,'g',.18),...(d.look.paint!=='wood'?[row('結構','壓克力顏料',({bee:'黃、黑',lady:'紅、黑'}[d.look.paint]||PAINT.find(p=>p[0]===d.look.paint)[1])+'色，每組少量共用',1,'份',null)]:[]),row('結構','熱熔膠條','底板、立柱、斜撐用',3,'條',null),row('結構','砂紙','#240',.25,'張',12),
@@ -122,5 +125,5 @@ return{d,note:note.length?note.join('；')+'。':''};}
 const BASIC={FX:50,S:100,a:60,L:70,Sm:100,C:60,G:70,Sr:100,ar:60,Lr:70,n:1,leg:'A',rod:'A'};
 /* 「認識全機」示範用的一整台 */
 const FULL={...blank(),...BASIC,T:140,W:100,deck:'B',at:'under',pos:{drv:[-45,-10,1],esp:[5,-30,0],bat:null,b2:[10,35,0],bb:[50,-10,1]}};
-return{CR,why,stub,LEG,LAP,lap,trio,legAdd,OPT,FREE,tail,rodS,STK,spec,legS,deckS,legLen,rodLen,deckX,wood,joints,BASIC,FULL,LOOK,LK,PAINT,THEME,posts,minT,short,eff,inLen,legN,FIELD,KEYS,LINKS,PARTS,BATS,PLACE,blank,bat,len,hasBody,hasLinks,ready,missing,P,cond,comp,size,rect,onDeck,inner,lim,layout,list,rear,nest,flat,sticks,weigh,bom,total,pack,unpack};})();
+return{CR,why,stub,LEG,LAP,lap,trio,legAdd,OPT,FREE,tail,rodS,STK,spec,legS,deckS,legLen,rodLen,deckX,wood,joints,BASIC,FULL,LOOK,LK,PAINT,THEME,posts,minT,short,eff,inLen,legN,FIELD,KEYS,LINKS,PARTS,BATS,PLACE,blank,bat,len,hasBody,hasLinks,ready,missing,P,cond,comp,size,rect,onDeck,inner,lim,layout,list,rear,nest,flat,sticks,weigh,cg,bom,total,pack,unpack};})();
 if(typeof module!=='undefined')module.exports=DS;
