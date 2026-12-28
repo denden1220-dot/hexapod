@@ -1,4 +1,4 @@
-// 學生的設計。單位 mm、g、元。學生自己決定的尺寸一律 5 mm 一格，開始時都是空白（null），頁面不提供建議值
+// 學生的設計。單位 mm、g。學生自己決定的尺寸一律 5 mm 一格，開始時都是空白（null），頁面不提供建議值
 const DS=(()=>{
 /* 兩種冰棒棍：l 長、w 寬、t 厚。m 是孔到棍頭的距離，tip 是腳長再到腳尖圓弧中心的距離 */
 const STK={A:{id:'A',name:'窄棒',l:140,w:10,t:2,m:7.5,tip:2.5},B:{id:'B',name:'寬棒',l:150,w:17,t:1.5,m:10,tip:1.5}},spec=q=>`${q.l} × ${q.w} × ${q.t} mm`;
@@ -24,8 +24,8 @@ const PARTS=[
 {id:'bb',name:'麵包板',l:50,w:35,h:10,g:13,real:'47 × 35 × 9 mm，170 孔',use:'不用焊接就能接線。加裝 LED、蜂鳴器時，把 GND 和訊號線接到這裡。',tip:'同一組的 5 個孔裡面是通的，中間的溝兩邊不通。背面有膠，撕開就能貼。不做加分功能可以先不放。'}];
 /* 可以不放的零件：不影響能不能裁切、上賽道 */const OPT=['bb'];
 const BATS=[
-{id:'li2',name:'18650 兩節電池盒',l:75,w:40,h:20,g:110,v:7.4,label:'7.4 V',price:23,use:'兩顆 18650 串聯成 7.4 V，只供電給馬達驅動模組和馬達。',tip:'裝進盒子前看清楚正負極，裝反會短路。只能由老師充電，外皮破損、鼓起就停用。'},
-/* 主控板自己一顆電池：電池板把 3.7 V 升成 5 V，用短 USB 線接到主控板 */{id:'b2',name:'18650 單節電池板',l:100,w:30,h:25,g:75,v:5,label:'5 V',price:null,real:'約 98 × 29 mm',use:'一顆 18650，板子把 3.7 V 升成 5 V，平常只供電給主控板。馬達再出力，主控板也不會跟著斷電。',tip:'用短 USB 線接到主控板。電池裝反會燒掉充電晶片，先看板子上的 ＋、－。'}],OLDBAT=['aa6','aa4','9v'];
+{id:'li2',name:'18650 兩節電池盒',l:75,w:40,h:20,g:110,v:7.4,label:'7.4 V',use:'兩顆 18650 串聯成 7.4 V，只供電給馬達驅動模組和馬達。',tip:'裝進盒子前看清楚正負極，裝反會短路。只能由老師充電，外皮破損、鼓起就停用。'},
+/* 主控板自己一顆電池：電池板把 3.7 V 升成 5 V，用短 USB 線接到主控板 */{id:'b2',name:'18650 單節電池板',l:100,w:30,h:25,g:75,v:5,label:'5 V',real:'約 98 × 29 mm',use:'一顆 18650，板子把 3.7 V 升成 5 V，平常只供電給主控板。馬達再出力，主控板也不會跟著斷電。',tip:'用短 USB 線接到主控板。電池裝反會燒掉充電晶片，先看板子上的 ＋、－。'}],OLDBAT=['aa6','aa4','9v'];
 const PLACE=[['top','平放在底板上','好拿，但占底板面積。'],['under','平貼在底板下面','不占底板，但要塞進兩顆馬達中間。']];
 /* 外觀：每個位置的款式。0 都是不裝。FREE 只給造型想像，材料和做法由學生自己決定，不進裁切表 */const FREE=['front','back','rear'];
 const LOOK={front:['前側',['不裝','觸角','大顎','複眼','獨角','長吻','羽毛觸角','凸眼']],back:['背部',['不裝','甲殼','背刺','背鰭','螺旋殼']],rear:['後側',['不裝','尾刺','尾毛','翅膀','螢光尾','尾鋏']],side:['側欄',['不裝','一道橫桿','兩道橫桿','人字欄']],roof:['上蓋',['不裝','平頂','斜頂']]};
@@ -100,14 +100,6 @@ const weigh=d=>[['主控板',10],['馬達驅動模組',30],['TT 減速馬達 2 �
 /* 重心在哪裡（mm，x 向前、z 向右，原點是馬達軸）。底板上的零件照擺放位置算，還沒放的當成在正中間；
 馬達本體在軸的後面，取中點；木頭、腳、螺絲、電線左右前後大致對稱，都算在正中間 */
 const MOTORX=-24,cg=d=>{const g=id=>comp(d,id).g,on=onDeck(d).filter(i=>d.pos[i]).map(i=>[i,g(i),d.pos[i][0],d.pos[i][1]]),l=[...on,['motor',60,MOTORX,0]],m=weigh(d).reduce((s,q)=>s+q[1],0)+(hasLinks(d)&&hasBody(d)?wood(d,d.n||1)*.00065:60);return{x:l.reduce((s,q)=>s+q[1]*q[2],0)/m,z:l.reduce((s,q)=>s+q[1]*q[3],0)/m,m,parts:l};};
-/* ---------- 材料清單。單價取自 3_course_plan/course_and_materials.xlsx；null 是還沒詢價 ---------- */
-function bom(d){const t=bat(d),s=sticks(d),J=joints(d),cnt=k=>J.reduce((v,j)=>v+j.q*j.stack.filter(x=>x[0].startsWith(k)).reduce((s,x)=>s+(x[3]||1),0),0),SC={12:.7,16:.8,20:.9,25:1,30:1.1,35:1.2},len3=[...new Set(J.map(j=>j.screw))].sort((a,b)=>a-b),row=(type,name,spec,q,u,price)=>({type,name,spec,q,u,price,sum:price==null?null:price*q});
-return[...['A','B'].filter(k=>s[k]).map(k=>row('結構',`冰棒棍（${STK[k].name}）`,`${spec(STK[k])}，製作 ${s[k]}、實驗與備用 ${Math.max(4,Math.ceil(s[k]*.3))}`,s[k]+Math.max(4,Math.ceil(s[k]*.3)),'支',null)),row('結構','白膠','腳和側板疊層用，木工用',20,'g',.18),...(d.look.paint!=='wood'?[row('結構','壓克力顏料',({bee:'黃、黑',zebra:'白、黑',lady:'紅、黑',dots:'黃、黑'}[d.look.paint]||PAINT.find(p=>p[0]===d.look.paint)[1])+'色，每組少量共用',1,'份',null)]:[]),row('結構','熱熔膠條','底板、側板直條、支撐用',3,'條',null),row('結構','砂紙','#240',.25,'張',12),
-row('傳動','TT 減速馬達','1:48、單軸、附線',2,'顆',18),row('傳動','曲柄',`孔距 ${CR} mm，老師統一製作發放`,2,'個',.7),row('傳動','曲柄固定螺絲','M2 × 8 自攻，加墊片，從軸心鎖進去',2,'組',null),
-...len3.map(l=>row('接合',`M3 螺絲 ${l} mm`,J.filter(j=>j.screw===l).map(j=>j.name).join('、'),J.filter(j=>j.screw===l).reduce((v,j)=>v+j.q,0),'支',SC[l])),row('接合','M3 防鬆螺帽','尼龍圈',cnt('防鬆螺帽'),'個',.8),row('接合','M3 一般螺帽','固定軸鎖在側板',cnt('一般螺帽'),'個',.4),row('接合','M3 平墊片',`外徑 7 mm 以內，用 ${cnt('墊片')}，其餘備用與調間隙`,cnt('墊片')+12,'片',.3),row('接合','M3 尼龍隔離柱','長 4 mm、無牙',cnt('隔離柱'),'個',.8),
-row('固定','束帶','2.5 × 100 mm',6,'條',.3),row('固定','背膠魔鬼氈','寬 20 mm，固定兩個電池',d.at==='under'?.45:.3,'m',24),row('固定','泡棉雙面膠','寬 12 mm，馬達貼側板、電路板貼底板',.4,'m',12),row('固定','絕緣膠帶','',.1,'捲',15),
-row('電控','主控板','型號 ESP32（WROOM-32），30 腳，已焊排針',1,'片',207),row('電控','馬達驅動模組','型號 L298N，有螺絲端子',1,'片',75),row('電控','18650 兩節電池盒',`約 ${t.l} × ${t.w} × ${t.h} mm，附開關、帶線，接馬達驅動模組`,1,'個',t.price),row('電控','18650 單節電池板',`${BATS[1].real}，附 5 V 升壓、開關、USB 孔，接主控板`,1,'個',null),row('電控','短 USB 線','10 到 15 cm，單節電池板接主控板，頭型看主控板',1,'條',null),row('電控','杜邦線 母對母','20 cm，馬達驅動模組接主控板，用 7 備 3',10,'條',1.25),row('電控','18650 充電電池','平頭或尖頭依電池盒，老師保管、充電。馬達 2 顆、主控板 1 顆',3,'顆',null),row('電控','USB 傳輸線','上傳程式用，要能傳資料，全班輪流用',1,'條',null),...(d.pos.bb?[row('加分','麵包板','170 孔，47 × 35 × 9 mm，背膠',1,'片',null),row('加分','杜邦線 公對母','20 cm，麵包板接主控板',5,'條',1.25),row('加分','LED 燈','5 mm，顏色自選',1,'個',null),row('加分','電阻 220 Ω','1/4 W',1,'個',null),row('加分','有源蜂鳴器模組','3.3 V，三支腳',1,'個',null)]:[])];}
-const total=d=>bom(d).reduce((s,r)=>s+(r.sum||0),0);
 /* ---------- 設計檔：匯出、讀回 ---------- */
 /* 實測：左側、右側單側試跑，整機 */const MEAS=['ol','or','all'],LOGK=['date','see','why','fix','ok'],obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v),clean=v=>(v||'').replace(/[\u0000-\u001f\u007f]/g,' ');
 const SETS=['A','B','C'],/* 一組參數只留尺寸、零件位置和外觀 */slim=d=>{const{log,done,meas,sets,...q}=JSON.parse(JSON.stringify(d));return q;};
@@ -131,5 +123,5 @@ const BASIC={FX:50,S:100,a:60,L:70,Sm:100,C:60,G:70,Sr:100,ar:60,Lr:70,n:1,leg:'
 /* 機架的基本尺寸，第一次進「結構設計」就放好 */const FRAME={T:140,W:100,deck:'B',at:'under'};
 /* 「認識全機」示範用的一整台 */
 const FULL={...blank(),...BASIC,...FRAME,pos:{drv:[-45,-10,1],esp:[5,-30,0],bat:null,b2:[10,35,0],bb:[50,-10,1]}};
-return{CODE,tag,sorted,byTag,CR,why,stub,LEG,LAP,lap,trio,legAdd,OPT,FREE,tail,rodS,STK,spec,legS,deckS,legLen,rodLen,deckX,wood,joints,BASIC,FULL,LOOK,LK,PAINT,THEME,posts,minT,short,eff,inLen,legN,FIELD,KEYS,LINKS,PARTS,BATS,PLACE,blank,bat,len,hasBody,hasLinks,ready,missing,P,cond,comp,size,rect,onDeck,inner,lim,layout,list,rear,nest,flat,sticks,weigh,cg,bom,total,pack,unpack,SETS,slim,FRAME};})();
+return{CODE,tag,sorted,byTag,CR,why,stub,LEG,LAP,lap,trio,legAdd,OPT,FREE,tail,rodS,STK,spec,legS,deckS,legLen,rodLen,deckX,wood,joints,BASIC,FULL,LOOK,LK,PAINT,THEME,posts,minT,short,eff,inLen,legN,FIELD,KEYS,LINKS,PARTS,BATS,PLACE,blank,bat,len,hasBody,hasLinks,ready,missing,P,cond,comp,size,rect,onDeck,inner,lim,layout,list,rear,nest,flat,sticks,weigh,cg,pack,unpack,SETS,slim,FRAME};})();
 if(typeof module!=='undefined')module.exports=DS;
