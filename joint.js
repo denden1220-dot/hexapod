@@ -19,11 +19,11 @@ case'防鬆螺帽':{const a=ring(3.4,q.t-1.2,HW,1),b=ring(2.7,1.2,M.blue);a.posi
 case'曲柄':{const c=KIT.crank(DS0.CR);c.rotation.z=TH;c.position.set(-P[0],-P[1],-s*.8);return KIT.G(c);}
 case'中腳':return bar(tm,P,o,()=>layers(leg('中腳'),d.n||1,Q().t),m);case'前腳':return bar(tf,pos.F,o,()=>layers(leg('前腳'),d.n||1,Q().t),m);case'後腳':return bar(tr,R,o,()=>layers(leg('後腳'),d.n||1,Q().t),m);
 case'前連桿':return bar(P,tf,o,rod(d.L),mr);case'後連桿':return bar(P,tr,o,rod(d.Lr),mr);case'連桿':return bar(P,id==='tf'?tf:tr,o,rod(id==='tf'?d.L:d.Lr),mr);case'中搖桿':return bar(R,tm,o,rod(d.G),mr);
-case'側樑兩層':case'側樑外層':{const k=q.k==='側樑兩層'?2:1;layers(()=>{const x=KIT.stick(90,[[45,3.2]],[true,true],B);x.position.x=-45;return x;},k,B.t);return g;}
-case'立柱':{const x=KIT.stick(34,[[8.5,3.2]],[true,true],B);x.rotation.z=Math.PI/2;x.position.y=-8.5;return KIT.G(x);}}
+case'側板兩層':case'側板外層':{const k=q.k==='側板兩層'?2:1;layers(()=>{const x=KIT.stick(90,[[45,3.2]],[true,true],B);x.position.x=-45;return x;},k,B.t);return g;}
+case'側板直條':{const x=KIT.stick(34,[[8.5,3.2]],[true,true],B);x.rotation.z=Math.PI/2;x.position.y=-8.5;return KIT.G(x);}}
 return g;}
 /* 全部接點：兩側都畫，沒選的那一側是半透明 */
-function all(){const M=KIT.MAT,B=DS0.STK.B,W=d.W/2,L=d.T,{P,tf,tr,tm,F,R}=pos,O=[0,0],m=Q().m,mr=QR().m,t=Q().t,n=d.n||1,/* 腳的內側離側樑 10，往外依腳的層數和連桿厚度疊 */nt=n*t,rt=DS0.rodS(d).t,zl=10+nt/2,z1=10+nt+.5+rt/2,z2=z1+rt+.5,many=mk=>()=>{const g=KIT.G();for(let i=0;i<n;i++){const x=mk();x.position.z=(i-(n-1)/2)*(t+.02);g.add(x);}return g;};for(const z of[-1,1]){const g=KIT.G(),put=(x,zz)=>{x.position.z=z*(W+zz);g.add(x);return x;};
+function all(){const M=KIT.MAT,B=DS0.STK.B,W=d.W/2,L=d.T,{P,tf,tr,tm,F,R}=pos,O=[0,0],m=Q().m,mr=QR().m,t=Q().t,n=d.n||1,/* 腳的內側離側板 10，往外依腳的層數和連桿厚度疊 */nt=n*t,rt=DS0.rodS(d).t,zl=10+nt/2,z1=10+nt+.5+rt/2,z2=z1+rt+.5,many=mk=>()=>{const g=KIT.G();for(let i=0;i<n;i++){const x=mk();x.position.z=(i-(n-1)/2)*(t+.02);g.add(x);}return g;};for(const z of[-1,1]){const g=KIT.G(),put=(x,zz)=>{x.position.z=z*(W+zz);g.add(x);return x;};
 for(const y of[0,17])for(const[a,b]of L>B.l?[[-L/2,0],[0,L/2]]:[[-L/2,L/2]]){const x=KIT.stick(b-a,[],[true,true],B);x.position.set(a,y,0);put(x,-.75);}for(const x of[F[0],R[0]]){const q=KIT.stick(34,[],[true,true],B);q.rotation.z=Math.PI/2;q.position.set(x,-8.5,0);put(q,.75);}put(KIT.motor(z),-13.6);
 const c=KIT.G(KIT.crank(DS0.CR));c.rotation.z=TH;put(c,3);put(bar(tf,F,O,many(leg('前腳',z)),m),zl);put(bar(tr,R,O,many(leg('後腳',z)),m),zl);put(bar(tm,P,O,many(leg('中腳',z)),m),zl);put(bar(R,tm,O,rod(d.G),mr),9-rt/2);put(bar(P,tf,O,rod(d.L),mr),z1);put(bar(P,tr,O,rod(d.Lr),mr),z2);
 for(const[k,a,b]of[['P',2,z2+5],['tf',8,z1+5],['tr',8,z2+5],['tm',5,zl+nt/2+5],['F',-3,zl+nt/2+5],['R',-3,zl+nt/2+5]]){const p=pos[k],x=KIT.cyl(2.6,b-a,M.steel,p[0],p[1],0);put(x,(a+b)/2);if(z===s)tags.push({id:'j'+k,t:`${NO[IDS.indexOf(k)]} ${name(k)}`,p:[p[0],p[1]+H,z*(W+b)],show:true,info:()=>pick(k)});}

@@ -18,6 +18,6 @@ return`<svg xmlns="http://www.w3.org/2000/svg" class="nest" viewBox="-2 0 ${204*
 // 實際大小的列印頁，一頁最多 9 種零件
 const page=(list,deck,title)=>{const c=['#111','#555','#f3e3c3'],pg=[];for(let i=0;i<list.length;i+=ROW)pg.push(list.slice(i,i+ROW));const fix=s=>s.replace(/var\(--bg,#fff\)/g,'#fff');
 return`<!DOCTYPE html><html lang="zh-Hant-TW"><meta charset="utf-8"><title>${title}</title><style>@page{size:A4;margin:0}body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:#111}div{padding:10mm 5mm 0;break-after:page}h1{font-size:15pt;margin:0 0 1mm}p{font-size:9pt;margin:0 0 2mm}svg{display:block}</style>`+
-pg.map((l,i)=>`<div><h1>${title}　裁切與鑽孔圖 ${i+1}／${pg.length}</h1><p>列印選「實際大小」。先用鋼尺量下面的比例尺，要剛好 100 mm，不對就不能照圖做。先鑽孔，再鋸。未標示的孔都是 Ø3.2。單位 mm。</p><p>畫線的人：＿＿＿＿＿＿　檢查的人：＿＿＿＿＿＿</p>${RULER}${fix(svg(...c,l,true))}</div>`).join('')+`<div style="padding:10mm 10mm 0"><p>列印選「實際大小」，比例尺要剛好 100 mm。</p>${RULER}${fix(deck)}</div></html>`;};
+pg.map((l,i)=>`<div><h1>${title}　裁切與鑽孔圖 ${i+1}／${pg.length}</h1><p>列印選「實際大小」。先用鋼尺量下面的比例尺，要剛好 100 mm，不對就不能照圖做。側板、底板先黏好，再一起鋸齊、鑽孔；腳和連桿先鑽孔，再鋸。未標示的孔都是 Ø3.2。單位 mm。</p><p>畫線的人：＿＿＿＿＿＿　檢查的人：＿＿＿＿＿＿</p>${RULER}${fix(svg(...c,l,true))}</div>`).join('')+`<div style="padding:10mm 10mm 0"><p>列印選「實際大小」，比例尺要剛好 100 mm。</p>${RULER}${fix(deck)}</div></html>`;};
 return{svg,page,nest,lay};})();
 if(typeof module!=='undefined')module.exports=PARTS;

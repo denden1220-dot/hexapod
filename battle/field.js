@@ -1,7 +1,7 @@
 // 六足競賽賽道 180 × 120 公分。程式裡 1 單位＝0.5 公分（S＝每公分幾單位），原點左下角，x 向右、y 向上，逆時針行進
 // 三隊對戰用加寬版：圖形不變，1 公分只算 1.35 單位，等於場地放大成 267 × 178 公分、車道 40 公分，機器人才有空間超車
 const WIDE=1.35;/* 碎石 g、草皮 gt 都在上方直線，每圈必經，數字是 x 的範圍 */
-const TRACKS=[{name:'標準賽道',note:'8° 坡，三道擋板',deg:8,h:6,bars:true,side:true,g:[70,104],gt:[112,146]},
+const TRACKS=[{name:'標準賽道',note:'8° 坡，三道擋板',deg:8,h:8.4,/* 坡面一面 30 公分，比機器人長，整台才會真的在坡上；平台縮成 5 公分才放得進兩條橫道中間 */top:10,bars:true,side:true,g:[70,104],gt:[112,146]},
 {name:'山路賽道',note:'16° 陡坡，碎石區加長',deg:16,h:12,bars:true,side:false,g:[64,106],gt:[112,150],far:[[170,27],[205,27],[240,30],[285,27],[325,36],[333,68],[300,88],[264,100],[252,120],[264,140],[300,152],[333,172],[325,204],[285,213],[240,210],[205,213],[170,213]]},
 {name:'曲流賽道',note:'5° 緩坡，沒有擋板，彎道最多',deg:5,h:3.7,bars:false,side:false,g:[76,96],gt:[104,150],far:[[170,27],[205,27],[232,48],[262,48],[290,27],[325,36],[333,72],[304,96],[304,144],[333,168],[325,204],[290,213],[262,192],[232,192],[205,213],[170,213]]},
 /* 遊戲賽道：坡度、碎石、加速帶都放大，和實體不同。grade＝爬坡時把坡度打幾折計算，boost＝加速帶放在哪一段的幾成處 */
@@ -10,7 +10,7 @@ const TRACKS=[{name:'標準賽道',note:'8° 坡，三道擋板',deg:8,h:6,bars:
 {name:'亂石谷',note:'32° 陡坡，碎石區最長，兩條加速帶',fun:true,deg:32,h:27,grade:.5,bars:true,side:true,g:[62,116],gt:[122,150],boost:[['far',.3],['far',.75]],col:{out:'#4b4232',hill:'#b08a55',far:'#efe6d2'},far:[[170,27],[205,27],[240,30],[285,27],[325,36],[333,68],[300,88],[264,100],[252,120],[264,140],[300,152],[333,172],[325,204],[285,213],[240,210],[205,213],[170,213]]}];
 /* 網頁用共用的全域物件，node 測試用 require */const DSG=()=>DS,SKG=()=>SK;
 const makeField=(def,S=2)=>{const DS=typeof window!=='undefined'||typeof require==='undefined'?DSG():require('../design.js'),SK=typeof window!=='undefined'||typeof require==='undefined'?SKG():require('../stick.js'),{M,feet}=SK,D0=DS.FULL,P=DS.P(D0),W=360,H=240,LANE=54,GH=.6*S,DEG=def.deg;
-const HILL={x:170,w:LANE,h:def.h,top:30,yc:120};HILL.run=HILL.h/Math.tan(DEG*Math.PI/180);HILL.y0=HILL.yc-15-HILL.run;HILL.y1=HILL.yc+15+HILL.run;
+const HILL={x:170,w:LANE,h:def.h,top:def.top||30,yc:120};HILL.run=HILL.h/Math.tan(DEG*Math.PI/180);HILL.y0=HILL.yc-HILL.top/2-HILL.run;HILL.y1=HILL.yc+HILL.top/2+HILL.run;
 // 中心線控制點；ctl 為曲線通過的點
 const FAR_=def.far||[[170,27],[205,27],[236,44],[268,27],[308,27],[333,52],[330,82],[284,103],[284,137],[330,158],[333,188],[308,213],[268,213],[236,196],[205,213],[170,213]];
 const TOP_=[[170,213],[146,211],[122,194],[98,190],[74,205],[36,205]],BOT_=[[36,35],[62,27],[110,27],[170,27]];

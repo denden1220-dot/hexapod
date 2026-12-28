@@ -2,8 +2,8 @@
 const RACE=(()=>{const $=i=>document.getElementById(i),T=TRACK,MAX=3,TAU=Math.PI*2,COL=['#c2410c','#0f766e','#6d28d9','#2563a8','#a16207','#be185d','#475569'],calm=KIT.calm;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
 let D=null,car=null,route='hill',q=T.start(),auto=true,go=false,speed=4,keep=[],on=false,trail=[],hook={},cd=0,seen=0,flown=false;const mmss=v=>`${Math.floor(v/60)} 分 ${String(Math.floor(v%60)).padStart(2,'0')} 秒`,sec=mmss;
-/* ---------- 俯視圖：任務頁放完整規格圖，試跑頁的小地圖用同一張底圖 ---------- */
-$('spec').innerHTML=PLAN.field(false);$('map').setAttribute('viewBox','-3 -3 366 246');$('map').innerHTML=PLAN.floor().replace(/^<svg[^>]*>|<\/svg>$/g,'')+'<g id="mp-old"></g><path id="mp-now"/><path id="mp-me" d="M11 0L-7 -7V7Z"/>';
+/* ---------- 俯視圖：試跑頁的小地圖 ---------- */
+$('map').setAttribute('viewBox','-3 -3 366 246');$('map').innerHTML=PLAN.floor().replace(/^<svg[^>]*>|<\/svg>$/g,'')+'<g id="mp-old"></g><path id="mp-now"/><path id="mp-me" d="M11 0L-7 -7V7Z"/>';
 const line=a=>a.length>1?'M'+a.map(p=>{const[X,Y]=T.cm(...p);return X.toFixed(1)+' '+(240-Y).toFixed(1);}).join('L'):'';
 /* ---------- 3D 賽道 ---------- */
 /* 賽道 1 單位＝0.5 公分，放大成 mm；原點移到起跑位置 */let group=null;function build(S){const[x,z]=T.pos(0,0);group=makeGround(KIT.T);group.scale.setScalar(10/FIELD.S);group.position.set(x,1,z);group.visible=false;S.add(group);}
@@ -35,7 +35,7 @@ const calc=()=>{SK.set(DS.eff(D));};
 function row(name,r,i,k){const tr=el('tr'),a=el('td'),b=el('td'),h=el('b','',name);h.style.setProperty('--k',COL[i%COL.length]);h.className='mk';a.append(h);
 /* 設計沒完成時，缺什麼寫在這裡，畫面上只寫一句 */if(r.err){a.append(el('small','',r.err));}else if(r.ok){const p=r.q.sp;tr.dataset.tip=(T.ROUTE[r.route][0]+'。'+T.parts(r.route).map((x,j)=>`${x[0]} ${Math.round(p[j]-(p[j-1]||0))} 秒`).join('、')+'。');}else a.append(el('small','',r.why));
 b.append(el('b','',r.err?'不能上場':r.ok?sec(r.time):'沒跑完'));if(k!=null){const x=el('button','','拿掉');x.setAttribute('aria-label','拿掉 '+name);x.onclick=()=>{keep.splice(k,1);$('rc-say').textContent='';table();};b.append(x);}tr.append(a,b);return tr;}
-/* 設計時按「記錄這組」存的 A、B、C，直接算好排進來。同一組、同一條路線只算一次 */const memo=new Map(),recs=()=>DS.SETS.filter(k=>D.sets?.[k]).map(k=>{const s=route+JSON.stringify(D.sets[k]);if(!memo.has(s)){if(memo.size>12)memo.clear();memo.set(s,T.run(D.sets[k],route));calc();}return{name:k+' 組',r:memo.get(s)};});
+/* 設計時按「記錄」存的 A、B、C，直接算好排進來。同一組、同一條路線只算一次 */const memo=new Map(),recs=()=>DS.SETS.filter(k=>D.sets?.[k]).map(k=>{const s=route+JSON.stringify(D.sets[k]);if(!memo.has(s)){if(memo.size>12)memo.clear();memo.set(s,T.run(D.sets[k],route));calc();}return{name:k+' 組',r:memo.get(s)};});
 let mine=null;function table(){if(!mine){mine=T.run(D,route);calc();}$('cmp').replaceChildren(row('目前設計',mine,0),...recs().map((c,k)=>row(c.name,c.r,k+1)),...keep.map((c,k)=>row(c.name,c.r,k+4,k)));
 $('mp-old').replaceChildren(...[...recs().map((c,k)=>[c,k+1]),...keep.map((c,k)=>[c,k+4])].map(([c,n])=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',c.r.path?line(c.r.path):'');p.style.stroke=COL[n%COL.length];return p;}));
 const full=keep.length>=MAX;$('rc-add').disabled=full;}

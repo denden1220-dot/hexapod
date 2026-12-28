@@ -32,11 +32,11 @@ if(print)q.t(360,262,'六足競賽賽道　比例 1:5（A3 實際大小）　單
 const floor=()=>{const q=mk();track(q,true,false);return wrap(q.o,'0 0 360 240','width="2880" height="1920"','賽道');};
 const full=()=>{const q=mk();track(q,true,false);return wrap(q.o,'0 0 360 240','width="1800mm" height="1200mm"','賽道 1:1');};
 // 坡道零件
-const parts=print=>{const q=mk(),r=F.HILL.run,L=2*r+30,ink='var(--ink,#111)',poly=(p,X,y0)=>q.o.push(`<path d="M${p.map(a=>`${(X+a[0]).toFixed(2)} ${(y0-a[1]).toFixed(2)}`).join('L')}z" fill="${COL.hill}" stroke="${ink}" stroke-width=".5"/>`),A=F.DEG*Math.PI/180,th=.9*F.S,rh=F.HILL.h-th/Math.cos(A),k=+(th/Math.sin(A)).toFixed(1),bw=F.LANE-2*th,cm=v=>+(v/F.S).toFixed(1);
-q.t(0,8,'坡道零件，9 mm 合板',7,'start',900);poly([[0,0],[L,0],[L,3],[L-r,F.HILL.h+3],[r,F.HILL.h+3],[0,3]],6,31);q.t(6,41,'側板 2 片，高出坡面 1.5 當護欄',5,'start');dx(q,[6,6+r,36+r,6+L],51);
-const dv=(X,a,b,s)=>{q.l(X,a,X,b,.35);q.l(X-1.5,a,X+1.5,a);q.l(X-1.5,b,X+1.5,b);q.t(X+3,(a+b)/2+1.7,s,5,'start',500,'var(--sub,#555)');};dv(9+L,28,31,'1.5');dv(20+L,22,31,'4.5');
-poly([[k,0],[L-k,0],[L-r,rh],[r,rh]],6,70);q.t(6,80,'中間肋板 1 片',5,'start');dx(q,[6+k,6+r,36+r,6+L-k],90);dv(9+L,70-rh,70,cm(rh));
-let X=6;for(const[w,n]of[[+(r/Math.cos(A)).toFixed(1),'斜面 2 片'],[30,'頂板 1 片']]){poly([[0,0],[w,0],[w,bw],[0,bw]],X,152);q.t(X+w/2,120,n,5.4,'middle',900,'#111');q.t(X+w/2,128,`${cm(w)} × ${cm(bw)}`,5,'middle',500,'#111');X+=w+8;}
-q.t(X,106,'組裝',5.6,'start',900);['1. 肋板放中間，兩片側板夾住坡面。','2. 斜面貼止滑墊或 #80 砂紙。','3. 斜面底端削斜，接地處不留台階。',`4. 總寬 ${cm(F.LANE)}，剛好放進走道。`].forEach((s,i)=>q.t(X,115+i*8.4,s,5,'start',500));return wrap(q.o,'0 0 196 156',print?'width="380mm"':'','坡道零件圖，單位公分');};
+const parts=print=>{const q=mk(),r=F.HILL.run,tp=F.HILL.top,L=2*r+tp,ink='var(--ink,#111)',poly=(p,X,y0)=>q.o.push(`<path d="M${p.map(a=>`${(X+a[0]).toFixed(2)} ${(y0-a[1]).toFixed(2)}`).join('L')}z" fill="${COL.hill}" stroke="${ink}" stroke-width=".5"/>`),A=F.DEG*Math.PI/180,th=.9*F.S,rh=F.HILL.h-th/Math.cos(A),k=+(th/Math.sin(A)).toFixed(1),bw=F.LANE-2*th,cm=v=>+(v/F.S).toFixed(1);
+q.t(0,8,'坡道零件，9 mm 合板',7,'start',900);poly([[0,0],[L,0],[L,3],[L-r,F.HILL.h+3],[r,F.HILL.h+3],[0,3]],6,31);q.t(6,41,'側板 2 片，高出坡面 1.5 當護欄',5,'start');dx(q,[6,6+r,6+r+tp,6+L],51);
+const dv=(X,a,b,s)=>{q.l(X,a,X,b,.35);q.l(X-1.5,a,X+1.5,a);q.l(X-1.5,b,X+1.5,b);q.t(X+3,(a+b)/2+1.7,s,5,'start',500,'var(--sub,#555)');};dv(9+L,28,31,'1.5');dv(20+L,28-F.HILL.h,31,String(cm(F.HILL.h+3)));
+poly([[k,0],[L-k,0],[L-r,rh],[r,rh]],6,70);q.t(6,80,'中間肋板 1 片',5,'start');dx(q,[6+k,6+r,6+r+tp,6+L-k],90);dv(9+L,70-rh,70,cm(rh));
+let X=6;for(const[w,n]of[[+(r/Math.cos(A)).toFixed(1),'斜面 2 片'],[tp,'頂板 1 片']]){poly([[0,0],[w,0],[w,bw],[0,bw]],X,152);/* 頂板很窄，字寫在右邊 */const nr=w<28,tx=nr?X+w+3:X+w/2,al=nr?'start':'middle';q.t(tx,120,n,5.4,al,900,nr?ink:'#111');q.t(tx,128,`${cm(w)} × ${cm(bw)}`,5,al,500,nr?ink:'#111');X+=w+(nr?36:8);}
+q.t(X,106,'組裝',5.6,'start',900);['1. 肋板放中間，兩片側板夾住坡面。','2. 斜面貼止滑墊或 #80 砂紙。','3. 斜面底端削斜，接地處不留台階。',`4. 總寬 ${cm(F.LANE)}，剛好放進走道。`].forEach((s,i)=>q.t(X,115+i*8.4,s,5,'start',500));return wrap(q.o,'0 0 224 156',print?'width="434mm"':'','坡道零件圖，單位公分');};
 return{field,floor,full,parts};})();
 if(typeof module!=='undefined')module.exports=PLAN;

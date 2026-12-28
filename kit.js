@@ -82,7 +82,7 @@ const show=new T.MeshStandardMaterial({color:'#e9b44c',roughness:.95,envMapInten
 /* 轉到新角度時走比較近的那一邊 */const near=q=>Object.assign(g,q,q.a==null?{}:{a:q.a+Math.round((g.a-q.a)/(2*Math.PI))*2*Math.PI});
 /* 暫時的舞台用完要整組釋放 */const dispose=()=>{offbg();ro.disconnect();S.environment?.dispose();sun.shadow.map?.dispose();for(const x of[mat,floor.geometry,green,plain,R])x.dispose();R.forceContextLoss();};
 return{S,R,cam,render,snap,dispose,on:o,go:q=>near(q),home:()=>near(home)};}
-/* 迷你麵包板 170 孔：47 × 35 × 9，兩排各 17 組，每組 5 孔 */
+/* 麵包板 170 孔：47 × 35 × 9，兩排各 17 組，每組 5 孔 */
 function bb(){return G(box(47,8.6,35,MAT.wht,0,4.3,0,1),label(47,35,0,8.65,0,'#eceeea',t=>{for(let i=0;i<17;i++)for(let j=0;j<5;j++)for(const s of[-1,1])t('■',3.2+i*2.54,17.5+s*(3.8+j*2.54),1.5,0,'#2b3032');t('━━━━━━━━━━━━━━━━━━━━',23.5,17.5,1.6,0,'#b9c0bb');}));}
 /* 電源供應器：面板朝前（z 向），輸出端子在面板下面。on(開不開) 換面板上的數字 */
 function psu(){const lcd=v=>{const m=label(34,13,0,34,21.3,v?'#0d2a1d':'#1b2322',t=>{t(v?'7.40 V':'7.40 V',17,4.2,4.6,0,v?'#7dffb0':'#6f8a80');t(v?'0.24 A':'輸出關',17,9.6,3.8,0,v?'#ffd23f':'#6f8a80');});m.rotation.x=0;return m;},a=lcd(0),b=lcd(1),g=G(box(50,46,42,MAT.grey||MAT.dark,0,23,0,2),a,b,cyl(4,4,MAT.dark,-15,21,22),cyl(4,4,MAT.dark,0,21,22),cyl(3,5,std('#c8382c',.4),-9,9,23),cyl(3,5,MAT.blk,9,9,23),cyl(2.6,3,std('#3c9a55',.4),17,21,22));g.userData.pin={'+':[-9,9,26],'-':[9,9,26]};g.userData.on=v=>{a.visible=!v;b.visible=v;};g.userData.on(false);return g;}
