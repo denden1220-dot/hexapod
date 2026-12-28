@@ -13,9 +13,12 @@ const char* NAME = "${name}";       // 每組改成自己的編號，避免連�
 const int ENA = 13, IN1 = 27, IN2 = 26;  // 左馬達
 const int ENB = 32, IN3 = 25, IN4 = 33;  // 右馬達
 const int SPEED = ${speed};             // 0 到 255
+const int L_DIR = 1, R_DIR = 1;    // 往反方向轉，就把那一邊改成 -1
 
 // 1 前進，-1 後退，0 停止
 void drive(int left, int right) {
+  left *= L_DIR;
+  right *= R_DIR;
   digitalWrite(IN1, left > 0);
   digitalWrite(IN2, left < 0);
   digitalWrite(IN3, right > 0);
@@ -70,6 +73,7 @@ const char* PASS = "12345678";     // Wi-Fi 密碼，每組自己改，至少 8 
 const int ENA = 13, IN1 = 27, IN2 = 26;  // 左馬達
 const int ENB = 32, IN3 = 25, IN4 = 33;  // 右馬達
 int speed = 180;                   // 0 到 255，網頁的滑桿可以改
+const int L_DIR = 1, R_DIR = 1;    // 往反方向轉，就把那一邊改成 -1
 volatile unsigned long last = 0;   // 上一次收到手機指令的時間
 
 // 手機看到的遙控頁
@@ -101,6 +105,8 @@ show();send();
 
 // 1 前進，-1 後退，0 停止
 void drive(int left, int right) {
+  left *= L_DIR;
+  right *= R_DIR;
   digitalWrite(IN1, left > 0);
   digitalWrite(IN2, left < 0);
   digitalWrite(IN3, right > 0);
@@ -159,18 +165,81 @@ void loop() {
   delay(2);
 }
 `;
+/* 先測板子：板上的小燈一亮一暗。和 2_make_files/test_led 相同 */const led=()=>`// 第一份測試程式：板子和電腦通不通
+// 板上的小燈每 0.5 秒亮、暗一次。有些板子沒有接在 2 的小燈，就看 Serial Monitor 有沒有出現字
+const int LED = 2;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(LED, HIGH);
+  Serial.println("ON");
+  delay(500);
+  digitalWrite(LED, LOW);
+  Serial.println("OFF");
+  delay(500);
+}
+`;
+/* 測馬達方向：左、右輪流往前、往後。和 2_make_files/test_motor 相同 */const spin=()=>`// 第二份測試程式：兩顆馬達會不會轉、方向對不對。不用手機
+// 開機後等 3 秒，左馬達往前、往後，再換右馬達，一直重複
+const int ENA = 13, IN1 = 27, IN2 = 26;  // 左馬達
+const int ENB = 32, IN3 = 25, IN4 = 33;  // 右馬達
+const int SPEED = 180;             // 0 到 255
+const int L_DIR = 1, R_DIR = 1;    // 往反方向轉，就把那一邊改成 -1
+
+// 1 前進，-1 後退，0 停止
+void drive(int left, int right) {
+  left *= L_DIR;
+  right *= R_DIR;
+  digitalWrite(IN1, left > 0);
+  digitalWrite(IN2, left < 0);
+  digitalWrite(IN3, right > 0);
+  digitalWrite(IN4, right < 0);
+  analogWrite(ENA, left != 0 ? SPEED : 0);
+  analogWrite(ENB, right != 0 ? SPEED : 0);
+}
+
+// 轉 2 秒，停 1 秒，並在 Serial Monitor 印出現在該怎麼轉
+void test(const char* say, int left, int right) {
+  Serial.println(say);
+  drive(left, right);
+  delay(2000);
+  drive(0, 0);
+  delay(1000);
+}
+
+void setup() {
+  int pins[] = {ENA, IN1, IN2, IN3, IN4, ENB};
+  for (int i = 0; i < 6; i++) pinMode(pins[i], OUTPUT);
+  drive(0, 0);
+  Serial.begin(115200);
+  delay(3000);
+}
+
+void loop() {
+  test("LEFT  forward", 1, 0);
+  test("LEFT  back", -1, 0);
+  test("RIGHT forward", 0, 1);
+  test("RIGHT back", 0, -1);
+}
+`;
 const LINES=code().split('\n'),at=s=>LINES.findIndex(l=>l.trim().startsWith(s));
-/* 接線步驟。3D 零件依 at 逐一出現 */
+/* 接線步驟：[標題, 為什麼, 一行一件事, 手冊用的代號]。沒寫代號就是第幾步，3D 零件依 at 逐一出現 */
 const steps=b=>[
 ['放好五種零件',`先關掉兩個電池的開關、拔掉 USB，再開始接線。畫面是從機器人後方往前看，左馬達在左邊，右馬達在右邊。馬達先平放在桌上，軸朝上，不用做支架。`,['ESP32 開發板，30 腳','L298N 馬達驅動板','TT 減速馬達 2 顆',`${b.name}，給馬達用`,'18650 單節電池板，給 ESP32 用']],
 ['拔掉兩個跳帽','L298N 的 ENA、ENB 出廠時插著跳帽，馬達會一直全速。拔掉才能用程式調速。',['拔掉 ENA、ENB 的跳帽','各露出兩根針，只接標示 ENA、ENB 的那根。另一根是 5 V，接錯會燒壞 ESP32，先用電表量','「5V 致能」跳帽要留著，L298N 自己的晶片靠它供電']],
-['接兩顆馬達','每顆馬達兩條線，鎖進同一側的藍色端子。方向相反時，對調同一顆馬達的兩條線就好。',['人站在機器人後面、面向前方，左手邊就是左馬達','左馬達接 OUT1、OUT2','右馬達接 OUT3、OUT4','鎖好後輕拉，不能鬆脫']],
+['接兩顆馬達','每顆馬達兩條線，鎖進同一側的藍色端子。方向相反不用擔心，後面有一頁專門測。',['人站在機器人後面、面向前方，左手邊就是左馬達','左馬達接 OUT1、OUT2','右馬達接 OUT3、OUT4','鎖好後輕拉，不能鬆脫']],
 ['接共地','兩塊板子各用各的電池，GND 還是一定要相接，控制訊號才有共同的 0 伏特。分開供電是因為馬達一啟動，電壓會突然往下掉，共用電池時 ESP32 可能重新開機。',['L298N 的 GND 到 ESP32 的 GND，黑線','L298N 的 5V 端子空著，不要接到 ESP32']],
 ['接左馬達的控制線','ENA 決定快慢，IN1、IN2 決定方向。',['ENA 到 13，橘線','IN1 到 27，綠線','IN2 到 26，藍線']],
 ['接右馬達的控制線','和左邊相同的三條線。六條控制線加一條共地線，都在 ESP32 的同一排。',['IN3 到 25，紫線','IN4 到 33，青線','ENB 到 32，桃紅線']],
-['接馬達電池','開關保持關閉再接線。正負極接反會燒掉 L298N，鎖緊前再看一次。',['電池盒的紅線到 12V 端子','黑線到 GND 端子，和 ESP32 的黑線鎖在一起','線都鎖好，最後才裝電池。先看盒子裡的 ＋、－ 記號，裝反會短路']],
-['上傳程式','ESP32 只有一個 USB 孔，上傳時接電腦，走路時接電池板。',['兩個電池的開關都關著','插上電腦的 USB 線，ESP32 的燈會亮','照「程式」的「電腦」頁把程式傳進去','上傳成功後，拔掉 USB']],
-['開電池，用手機連線','先把機器人架高，讓腳懸空，再打開開關。先開 ESP32，再開馬達，馬達才不會亂動。有些電池板用電太少會自動關掉，ESP32 的燈熄了就再按一次開關。',['短 USB 線接電池板和 ESP32','先開電池板，ESP32 的燈要亮','再開馬達電池，L298N 的燈要亮','手機連上自己的機器人名稱','按前進（F），兩側都往前轉，才放到桌上']]];
+['接電源供應器',`第一次通電先不用電池。電源供應器可以限制電流，線接錯時會自動壓低，板子比較不會燒掉。`,['輸出先關著。電壓調 7.4 V，限流調 1 A','紅線到 12V 端子','黑線到 GND 端子，和 ESP32 的黑線鎖在一起','端子鎖緊，兩條線不能互相碰到'],'ps'],
+['上傳馬達測試程式','ESP32 只有一個 USB 孔，測試時由電腦供電，走路時接電池板。',['電源供應器的輸出關著','插上電腦的 USB 線，ESP32 的燈會亮','複製下面的馬達測試程式，照「程式」的方法上傳','USB 線先不要拔'],8],
+['開電源，看馬達轉',`馬達測試程式會讓左馬達往前、往後，再換右馬達。正常時電流只有零點幾安培。`,['按下電源供應器的輸出，同時看電流','電流一下子頂到 1 A，馬上關掉，找接錯或碰在一起的線','看左、右馬達有沒有照順序轉','方向相反，到「馬達方向」頁修正'],'spin'],
+['換成遙控程式和馬達電池','兩顆馬達都往前轉，才換成遙控程式和電池。正負極接反會燒掉 L298N，鎖緊前再看一次。',['關掉電源供應器，把「程式」頁的遙控程式傳進 ESP32','方向是改程式修好的，遙控程式的 L_DIR、R_DIR 也要改成一樣','拆下電源供應器的紅、黑兩條線','電池盒的紅線到 12V，黑線到 GND','開關關著，最後才裝電池。先看盒子裡的 ＋、－ 記號，裝反會短路'],7],
+['開電池，用手機連線','把機器人架高，讓腳懸空，再打開開關。先開 ESP32，再開馬達，馬達才不會亂動。有些電池板用電太少會自動關掉，ESP32 的燈熄了就再按一次開關。',['拔掉電腦的 USB，短 USB 線接電池板和 ESP32','先開電池板，ESP32 的燈要亮','再開馬達電池，L298N 的燈要亮','手機連上自己的機器人名稱','按前進（F），兩側都往前轉，才放到桌上'],9]];
 /* 故障題：s 看到的現象，a 原因，why 怎麼修 */
 const BUGS=[
 {id:'swap',s:'按「前進」，機器人在原地左轉。按「左轉」，反而往前走。',a:'左馬達的兩條線接反了',why:'左馬達轉的方向永遠和程式相反。把 OUT1、OUT2 的兩條線對調，不用改程式。'},
@@ -194,5 +263,5 @@ return{cmd,esp,low,pin,L,R,lines,move:move(L,R)};}
 const drv=()=>{const i=at('digitalWrite(IN1');return[0,1,2,3,4,5].map(k=>i+k);};
 function move(L,R){if(!L&&!R)return'不動';const s=Math.sign;if(L&&R){if(s(L)!==s(R))return L<0?'原地左轉':'原地右轉';const d=Math.abs(L)-Math.abs(R),w=L>0?'前進':'後退';return Math.abs(d)<8?w:w+(d>0?'，往右偏':'，往左偏');}
 return L?(L>0?'只有左側動，往右轉':'只有左側後退'):(R>0?'只有右側動，往左轉':'只有右側後退');}
-return{WIRES,PIN,CMD,code,wifi,steps,BUGS,run,move};})();
+return{WIRES,PIN,CMD,code,wifi,steps,BUGS,led,spin,run,move};})();
 if(typeof module!=='undefined')module.exports=CIR;

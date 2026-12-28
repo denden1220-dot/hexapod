@@ -1,0 +1,10 @@
+// 浮動註解：滑鼠移到有 data-tip 的東西上，或用鍵盤停在上面，旁邊就出現一小段說明
+const TIP=(()=>{const b=document.createElement('div');b.id='tip';b.setAttribute('role','tooltip');b.hidden=true;document.body.append(b);let own=null,free=false;
+/* 放在指標右下方，靠邊時換到另一側。視窗（dialog）開著時要放進視窗裡才看得到 */
+const put=(t,x,y)=>{const top=document.querySelector('dialog[open]')||document.body;if(b.parentElement!==top)top.append(b);if(b.textContent!==t)b.textContent=t;b.hidden=false;const w=b.offsetWidth,h=b.offsetHeight;b.style.left=Math.max(8,x+16+w>innerWidth-8?x-w-12:x+16)+'px';b.style.top=Math.max(8,y+18+h>innerHeight-8?y-h-12:y+18)+'px';};
+const hide=()=>{if(own)own.removeAttribute('aria-describedby');own=null;free=false;b.hidden=true;},of=e=>e.target.closest?.('[data-tip]'),at=e=>{own=e;free=false;e.setAttribute('aria-describedby','tip');const r=e.getBoundingClientRect();put(e.dataset.tip,r.left+r.width/2-16,r.bottom-8);};
+document.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const q=of(e);if(q&&q.dataset.tip&&!e.buttons){free=false;if(own)own.removeAttribute('aria-describedby');own=null;put(q.dataset.tip,e.clientX,e.clientY);}else if(!free)hide();});
+document.addEventListener('focusin',e=>{const q=of(e);if(q?.dataset.tip&&q.matches(':focus-visible'))at(q);});document.addEventListener('focusout',hide);addEventListener('keydown',e=>e.key==='Escape'&&hide());document.addEventListener('pointerleave',hide);
+/* 「?」用按的；手指沒有「滑過」，點任何有註解的地方都會出現 */let touch=false;document.addEventListener('pointerdown',e=>touch=e.pointerType==='touch',true);document.addEventListener('click',e=>{const q=e.target.closest?.(touch?'[data-tip]':'.i');if(q?.dataset.tip)at(q);});
+/* 不是按鈕的註解也能用 Tab 停上去。畫面會一直重畫，等停下來再補 */const CAN='a[href],button,input,select,textarea,summary,[tabindex]';let tm=0;const reach=()=>{tm=0;for(const e of document.querySelectorAll('[data-tip]'))if(!e.matches(CAN)&&!e.closest('svg,button,a')&&!e.querySelector(CAN))e.tabIndex=0;};new MutationObserver(()=>{tm||=setTimeout(reach,300);}).observe(document.body,{childList:true,subtree:true});reach();
+return{/* 3D 畫面用：滑到零件上由程式決定文字 */show:(t,x,y)=>{if(!t){if(free)hide();return;}put(t,x,y);free=true;},hide};})();
