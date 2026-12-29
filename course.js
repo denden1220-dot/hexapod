@@ -92,7 +92,7 @@ void loop() {
 ];
 
 /* ---------- 控制實驗 ---------- */
-let CTX={log(){},code(){}};
+let CTX={log(){},code(){},sim(){}};
 let tick=null;const live=[];
 const loop=()=>{for(const f of live)f();};
 const run=f=>{live.push(f);if(!tick)tick=setInterval(loop,100);};
@@ -102,23 +102,23 @@ const lbl=(t,...n)=>{const l=el('label','lw');l.append(el('span','',t),...n);ret
 
 function wBlink(){const cx=CTX,w=el('div','wg'),led=el('div','led'),say=el('p','','');let ms=500,on=false,t=0;
  const r=range(100,1500,500,v=>{ms=v;say.textContent=`亮 ${ms} 毫秒、暗 ${ms} 毫秒，一秒閃 ${(1000/(2*ms)).toFixed(1)} 次。delay(${ms});`;cx.code(c=>c.replace(/delay\(\d+\)/g,`delay(${ms})`));});r.oninput();
- run(()=>{if(!vis(w))return;t+=100;if(t>=ms){t=0;on=!on;led.classList.toggle('on',on);cx.log(on?'ON':'OFF');}});
+ run(()=>{if(!vis(w))return;t+=100;if(t>=ms){t=0;on=!on;led.classList.toggle('on',on);cx.sim({led:on?1:0});cx.log(on?'ON':'OFF');}});
  w.append(lbl('delay 幾毫秒',r),led,say);return w;}
 
 function wPwm(){const cx=CTX,w=el('div','wg'),led=el('div','led'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),say=el('p','','');svg.setAttribute('viewBox','0 0 300 70');svg.setAttribute('role','img');svg.setAttribute('aria-label','PWM 波形，高的部分占整個週期的比例就是占空比');
- const draw=d=>{const p=d/255,u=75;let o='M0 60';for(let i=0;i<4;i++){const x=i*u;o+=`L${x} 10L${x+u*p} 10L${x+u*p} 60L${x+u} 60`;}svg.innerHTML=`<path d="${o}" fill="none" stroke="currentColor" stroke-width="3"/>`;led.style.opacity=.12+.88*p;led.classList.add('on');say.textContent=`ledcWrite(LED, ${d});　占空比 ${Math.round(p*100)}%，平均電壓約 ${(3.3*p).toFixed(1)} V`;};
+ const draw=d=>{const p=d/255,u=75;let o='M0 60';for(let i=0;i<4;i++){const x=i*u;o+=`L${x} 10L${x+u*p} 10L${x+u*p} 60L${x+u} 60`;}svg.innerHTML=`<path d="${o}" fill="none" stroke="currentColor" stroke-width="3"/>`;cx.sim({led:p});led.style.opacity=.12+.88*p;led.classList.add('on');say.textContent=`ledcWrite(LED, ${d});　占空比 ${Math.round(p*100)}%，平均電壓約 ${(3.3*p).toFixed(1)} V`;};
  const r=range(0,255,128,v=>{draw(v);cx.log('duty = '+v+'（'+Math.round(v/2.55)+'%）');});draw(128);w.append(lbl('亮度 duty（0 到 255）',r),svg,led,say);return w;}
 
 function wMotor(){const cx=CTX,w=el('div','wg'),m=el('div','mot'),say=el('p',''),a=el('p','lsub');let p=0,q=0;
  const draw=()=>{const n=p-q;m.style.animationDuration=n?(2.4-1.9*Math.abs(n)/255)+'s':'0s';m.style.animationDirection=n<0?'reverse':'normal';m.classList.toggle('stop',!n);
-  say.textContent=n>0?`往前轉，速度 ${Math.round(n/2.55)}%`:n<0?`往後轉，速度 ${Math.round(-n/2.55)}%`:(p||q)?'兩腳一樣大：煞車，不會轉':'兩腳都是 0：停止';a.textContent=`IN1 = ${p}、IN2 = ${q}`;};
+  say.textContent=n>0?`往前轉，速度 ${Math.round(n/2.55)}%`:n<0?`往後轉，速度 ${Math.round(-n/2.55)}%`:(p||q)?'兩腳一樣大：煞車，不會轉':'兩腳都是 0：停止';a.textContent=`IN1 = ${p}、IN2 = ${q}`;cx.sim({a:p,b:q});};
  const lg=()=>cx.log(`IN1=${p} IN2=${q}：${say.textContent}`),r1=range(0,255,0,v=>{p=v;draw();lg();}),r2=range(0,255,0,v=>{q=v;draw();lg();});draw();
  w.append(lbl('IN1 的 PWM',r1),lbl('IN2 的 PWM',r2),m,say,a);return w;}
 
 function wFn(){const cx=CTX,w=el('div','wg'),say=el('p','lsub','點一列，看這個函式送出什麼、機器人怎麼動。');
  const rows=[['forward','前進','F'],['backward','後退','B'],['turnLeft','左轉','L'],['turnRight','右轉','R'],['stopMotor','停止','S']],t=el('table','ltb');
  const h=el('tr');for(const x of['函式','IN1','IN2','IN3','IN4','結果'])h.append(el('th','',x));t.append(h);
- for(const[fn,,c]of rows){const o=CIR.run(c,{speed:180}),q=el('tr','pick');q.tabIndex=0;q.append(el('th','',fn+'()'));for(const k of['IN1','IN2','IN3','IN4'])q.append(el('td','',o.pin[k]));q.append(el('td','',o.move));const hit=()=>{for(const y of t.querySelectorAll('tr.pick'))y.classList.toggle('on',y===q);say.textContent=`${fn}()：${o.move}`;cx.log(`${fn}() → IN1=${o.pin.IN1} IN2=${o.pin.IN2} IN3=${o.pin.IN3} IN4=${o.pin.IN4}`);};q.onclick=hit;q.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hit();}};t.append(q);}
+ for(const[fn,,c]of rows){const o=CIR.run(c,{speed:180}),q=el('tr','pick');q.tabIndex=0;q.append(el('th','',fn+'()'));for(const k of['IN1','IN2','IN3','IN4'])q.append(el('td','',o.pin[k]));q.append(el('td','',o.move));const hit=()=>{for(const y of t.querySelectorAll('tr.pick'))y.classList.toggle('on',y===q);say.textContent=`${fn}()：${o.move}`;cx.sim({a:o.pin.IN1,b:o.pin.IN2,c:o.pin.IN3,d:o.pin.IN4});cx.log(`${fn}() → IN1=${o.pin.IN1} IN2=${o.pin.IN2} IN3=${o.pin.IN3} IN4=${o.pin.IN4}`);};q.onclick=hit;q.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hit();}};t.append(q);}
  w.append(t,say);return w;}
 
 function wPrompt(){const w=el('div','wg'),sel=el('select'),box=el('textarea'),btn=el('button','','複製提示詞');sel.setAttribute('aria-label','想做的功能');btn.type='button';box.readOnly=true;box.rows=10;
@@ -148,7 +148,7 @@ function figLed(){const w=el('div','figled');w.innerHTML=`<svg viewBox="0 0 420 
 <g font-size="13" fill="currentColor"><text x="140" y="52" text-anchor="middle">2 號腳</text><text x="238" y="62" text-anchor="middle">220 Ω 電阻</text><text x="340" y="52" text-anchor="middle">LED（長腳靠電阻）</text><text x="240" y="158" text-anchor="middle">GND（短腳回這裡）</text></g></svg>`;return w;}
 function figMotor(two){const w=el('div','figled');const right=two?`<rect x="330" y="150" width="70" height="34" rx="8" fill="#b9bfc4" stroke="#555" stroke-width="2"/><text x="365" y="172" text-anchor="middle" font-size="13" fill="#222">右馬達</text><path d="M246 118H290V167H330M246 134H300V177H330" stroke="#8353b0" stroke-width="3" fill="none"/>`:'';
 w.innerHTML=`<svg viewBox="0 0 420 230" role="img" aria-label="接線圖：主控板的 27、26${two?'、33、32':''} 號腳接馬達驅動模組的 IN 腳，馬達接 OUT 端子"><rect x="8" y="50" width="100" height="120" rx="8" fill="#2f4f8f"/><text x="58" y="112" fill="#fff" font-size="15" text-anchor="middle" font-weight="700">ESP32</text>
-<rect x="150" y="40" width="96" height="140" rx="8" fill="#a8312b"/><text x="198" y="62" fill="#fff" font-size="13" text-anchor="middle" font-weight="700">L298N</text><text x="198" y="170" fill="#ffe9a8" font-size="11" text-anchor="middle">ENA、ENB 跳帽留著</text>
+<rect x="150" y="40" width="96" height="140" rx="8" fill="#a8312b"/><text x="198" y="62" fill="#fff" font-size="13" text-anchor="middle" font-weight="700">L298N</text><text x="198" y="170" fill="#ffe9a8" font-size="12" text-anchor="middle">跳帽留著</text>
 <path d="M108 80H150" stroke="#3c9a55" stroke-width="3"/><path d="M108 96H150" stroke="#3576bd" stroke-width="3"/>${two?'<path d="M108 112H150" stroke="#8353b0" stroke-width="3"/><path d="M108 128H150" stroke="#1e97a0" stroke-width="3"/>':''}<path d="M108 150H150" stroke="#2b3032" stroke-width="3"/>
 <g font-size="12" fill="#fff"><text x="154" y="84">IN1</text><text x="154" y="100">IN2</text>${two?'<text x="154" y="116">IN3</text><text x="154" y="132">IN4</text>':''}</g>
 <g font-size="12" fill="currentColor"><text x="112" y="76" font-size="11">27</text><text x="112" y="92" font-size="11">26</text>${two?'<text x="112" y="108" font-size="11">33</text><text x="112" y="124" font-size="11">32</text>':''}<text x="112" y="146" font-size="11">GND</text></g>
@@ -197,10 +197,11 @@ function expArt(x,i){const[id,name,why,wire,prog,result,task,bug,wg,fname]=x,a=a
  const base=prog?prog():'',code1=prog?code(base):el('p','','用你們組 LAB04 或手機遙控的程式。');
  const mon=el('pre','labmon');mon.setAttribute('aria-label','序列埠監控窗');const lines=[];
  const log=t=>{lines.push(t);if(lines.length>7)lines.shift();mon.textContent=lines.join('\n');mon.scrollTop=mon.scrollHeight;};
- CTX={log,code:fn=>{if(prog)code1.textContent=fn(base);}};
+ CTX={sim:o=>SIM.set(id,o),log,code:fn=>{if(prog)code1.textContent=fn(base);}};
  const left=el('div','labl'),box=el('div','labbox');
+ /* 立體接線放在 simslot；3D 開不起來才看得到平面圖 */if(SIM.has(id))box.append(el('div','simslot'));
  if(id==='e1'||id==='e2')box.append(figLed());else if(id==='e3')box.append(figMotor(false));else if(id==='e4')box.append(figMotor(true));
- box.append(wg?wg():el('p','lsub','這個實驗沒有互動圖，直接看右邊的程式和結果。'));
+ if(wg)box.append(wg());else box.append(el('p','lsub nosim','這個實驗沒有互動圖，直接看右邊的程式和結果。'));
  const mh=el('div','labmh');mh.append(el('b','','序列埠監控窗'),el('span','lsub','115200 鮑率'));
  left.append(box,mh,mon);
  /* 右上：程式 */
