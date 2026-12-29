@@ -5,7 +5,7 @@ const KEYS=[...document.querySelectorAll('#remote [data-k]')],NS=11,batOf=()=>DS
 let sync=()=>{},draw=()=>{},clock=1e9,replay=()=>{},demoF=false,demoLink=false,spinF=false;
 const weak=()=>batOf().v<7;
 /* ---------- 模式 ---------- */
-function setMode(m){mode=m;$('l-wire').hidden=m!=='wire';$('l-run').hidden=m!=='run';$('l-bug').hidden=$('l-quiz').hidden=m!=='bug';$('l-remote').hidden=m==='wire'||m==='dir';$('l-dir').hidden=m!=='dir';cmd='S';link=true;bot={x:0,y:0,h:0};if(m==='bug')newBug();else bug=null;if(m==='wire')goStep(step);if(m==='dir')dirUp('');apply();window.navUp?.();}
+function setMode(m){/* 換模式時收起平面接線圖，才看得到 3D；沒有 3D 的電腦就留著 */if(m!==mode&&!$('dia').hidden&&$('v-lab').querySelector('canvas'))$('lc-dia').click();mode=m;$('l-wire').hidden=m!=='wire';$('l-run').hidden=m!=='run';$('l-bug').hidden=$('l-quiz').hidden=m!=='bug';$('l-remote').hidden=m==='wire'||m==='dir';$('l-dir').hidden=m!=='dir';cmd='S';link=true;bot={x:0,y:0,h:0};if(m==='bug')newBug();else bug=null;if(m==='wire')goStep(step);if(m==='dir')dirUp('');apply();window.navUp?.();}
 /* ---------- 馬達方向：一次試一顆，相反就對調線或改程式 ---------- */
 const DN=['左馬達','右馬達'],turnOf=i=>dir.f[i]*dir.w[i]*dir.c[i];let spinning='';
 function dirUp(go){spinning=go;const ok=[0,1].map(i=>turnOf(i)>0),i='LR'.indexOf(go);if(go)dir.t[i]=1;for(const m of[0,1]){$('ld-'+m).textContent=!dir.t[m]?'還沒試':ok[m]?'往前轉':'往後轉，方向相反';$('ld-'+m).className=!dir.t[m]?'':ok[m]?'ok':'no';for(const[k,n]of[['w','線'],['c','程式']])$(`ld-${k}${m}`).setAttribute('aria-pressed',dir[k][m]<0);$('ld-g'+m).setAttribute('aria-pressed',go==='LR'[m]);}
