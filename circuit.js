@@ -1,17 +1,18 @@
 // 電路與程式的規則（不含畫面）：接線、程式文字、每個腳位的輸出、故障題
 const CIR=(()=>{
 /* ESP32 的電由自己的電池板用 USB 線供應，所以 L298N 的 5V 端子不接 */
-// [L298N 端子, ESP32 腳位, 顏色]，和 hexapod_esp32.ino、DECK.wiring() 一致
-const WIRES=[['GND','GND','#2b3032'],['ENA',13,'#dd8a12'],['IN1',27,'#3c9a55'],['IN2',26,'#3576bd'],['IN3',25,'#8353b0'],['IN4',33,'#1e97a0'],['ENB',32,'#c23f78']];
-const PIN={ENA:13,IN1:27,IN2:26,IN3:25,IN4:33,ENB:32},CMD={F:['前進',1,1],B:['後退',-1,-1],L:['左轉',-1,1],R:['右轉',1,-1],S:['停止',0,0]};
+// [L298N 端子, ESP32 腳位, 顏色]，和 hexapod_esp32.ino、DECK.wiring() 一致。ENA、ENB 的跳帽不拔，所以只有 4 條控制線（D13 留給夾爪）
+const WIRES=[['GND','GND','#2b3032'],['IN1',27,'#3c9a55'],['IN2',26,'#3576bd'],['IN3',33,'#8353b0'],['IN4',32,'#1e97a0']];
+const PIN={IN1:27,IN2:26,IN3:33,IN4:32},CMD={F:['前進',1,1],B:['後退',-1,-1],L:['左轉',-1,1],R:['右轉',1,-1],S:['停止',0,0]};
 const code=({name='HEX-01',speed=180}={})=>`// 仿生六足機器人：ESP32（WROOM-32）＋ L298N
 // 開發板選「ESP32 Dev Module」。手機用藍牙序列埠 App 傳 F B L R S，1、2 用來校正左右腳
 #include "BluetoothSerial.h"
 BluetoothSerial BT;
 
 const char* NAME = "${name}";       // 每組改成自己的編號，避免連錯
-const int ENA = 13, IN1 = 27, IN2 = 26;  // 左馬達
-const int ENB = 32, IN3 = 25, IN4 = 33;  // 右馬達
+const int IN1 = 27, IN2 = 26;  // 左馬達
+const int IN3 = 33, IN4 = 32;  // 右馬達
+const int PWM_FREQ = 5000, PWM_BITS = 8;  // ENA、ENB 的跳帽插著不拔，速度由 IN 腳的 PWM 控制
 const int SPEED = ${speed};             // 0 到 255
 const int L_DIR = 1, R_DIR = 1;    // 往反方向轉，就把那一邊改成 -1
 
@@ -19,12 +20,10 @@ const int L_DIR = 1, R_DIR = 1;    // 往反方向轉，就把那一邊改成 -1
 void drive(int left, int right) {
   left *= L_DIR;
   right *= R_DIR;
-  digitalWrite(IN1, left > 0);
-  digitalWrite(IN2, left < 0);
-  digitalWrite(IN3, right > 0);
-  digitalWrite(IN4, right < 0);
-  analogWrite(ENA, left != 0 ? SPEED : 0);
-  analogWrite(ENB, right != 0 ? SPEED : 0);
+  ledcWrite(IN1, left > 0 ? SPEED : 0);
+  ledcWrite(IN2, left < 0 ? SPEED : 0);
+  ledcWrite(IN3, right > 0 ? SPEED : 0);
+  ledcWrite(IN4, right < 0 ? SPEED : 0);
 }
 
 // 校正左右腳：只轉一點點就停
@@ -35,8 +34,8 @@ void nudge(int left, int right) {
 }
 
 void setup() {
-  int pins[] = {ENA, IN1, IN2, IN3, IN4, ENB};
-  for (int i = 0; i < 6; i++) pinMode(pins[i], OUTPUT);
+  int pins[] = {IN1, IN2, IN3, IN4};
+  for (int i = 0; i < 4; i++) ledcAttach(pins[i], PWM_FREQ, PWM_BITS);  // 需要 ESP32 Arduino core 3.x
   drive(0, 0);
   BT.begin(NAME);
 }
@@ -70,8 +69,9 @@ Ticker guard;                      // 每 0.1 秒檢查一次要不要停車
 
 const char* NAME = "${name}";       // Wi-Fi 名稱，每組改成自己的編號，避免連錯
 const char* PASS = "12345678";     // Wi-Fi 密碼，每組自己改，至少 8 個英文或數字
-const int ENA = 13, IN1 = 27, IN2 = 26;  // 左馬達
-const int ENB = 32, IN3 = 25, IN4 = 33;  // 右馬達
+const int IN1 = 27, IN2 = 26;  // 左馬達
+const int IN3 = 33, IN4 = 32;  // 右馬達
+const int PWM_FREQ = 5000, PWM_BITS = 8;  // ENA、ENB 的跳帽插著不拔，速度由 IN 腳的 PWM 控制
 int speed = 180;                   // 0 到 255，網頁的滑桿可以改
 const int L_DIR = 1, R_DIR = 1;    // 往反方向轉，就把那一邊改成 -1
 volatile unsigned long last = 0;   // 上一次收到手機指令的時間
@@ -107,12 +107,10 @@ show();send();
 void drive(int left, int right) {
   left *= L_DIR;
   right *= R_DIR;
-  digitalWrite(IN1, left > 0);
-  digitalWrite(IN2, left < 0);
-  digitalWrite(IN3, right > 0);
-  digitalWrite(IN4, right < 0);
-  analogWrite(ENA, left != 0 ? speed : 0);
-  analogWrite(ENB, right != 0 ? speed : 0);
+  ledcWrite(IN1, left > 0 ? speed : 0);
+  ledcWrite(IN2, left < 0 ? speed : 0);
+  ledcWrite(IN3, right > 0 ? speed : 0);
+  ledcWrite(IN4, right < 0 ? speed : 0);
 }
 
 // 校正左右腳：只轉一點點就停
@@ -141,17 +139,16 @@ void command() {
 }
 
 // 0.8 秒沒收到指令就停車。用計時器檢查，網頁卡住時也會停
-// 這裡只關動力、不動方向腳位，和 drive() 同時跑也不會讓馬達轉錯邊
+// 四個腳位都歸零就是煞車，不管 drive() 剛設了什麼方向都會停
 void stopIfLost() {
   if ((long)(millis() - last) > 800) {
-    analogWrite(ENA, 0);
-    analogWrite(ENB, 0);
+    for (int i = 0; i < 4; i++) ledcWrite(i == 0 ? IN1 : i == 1 ? IN2 : i == 2 ? IN3 : IN4, 0);
   }
 }
 
 void setup() {
-  int pins[] = {ENA, IN1, IN2, IN3, IN4, ENB};
-  for (int i = 0; i < 6; i++) pinMode(pins[i], OUTPUT);
+  int pins[] = {IN1, IN2, IN3, IN4};
+  for (int i = 0; i < 4; i++) ledcAttach(pins[i], PWM_FREQ, PWM_BITS);  // 需要 ESP32 Arduino core 3.x
   drive(0, 0);
   WiFi.softAP(NAME, PASS, 1, 0, 1);  // 最後的 1：一次只讓一支手機連
   web.on("/", []() { web.send(200, "text/html; charset=utf-8", PAGE); });
@@ -185,8 +182,9 @@ void loop() {
 `;
 /* 測馬達方向：左、右輪流往前、往後。和 2_make_files/test_motor 相同 */const spin=()=>`// 第二份測試程式：兩顆馬達會不會轉、方向對不對。不用手機
 // 開機後等 3 秒，左馬達往前、往後，再換右馬達，一直重複
-const int ENA = 13, IN1 = 27, IN2 = 26;  // 左馬達
-const int ENB = 32, IN3 = 25, IN4 = 33;  // 右馬達
+const int IN1 = 27, IN2 = 26;  // 左馬達
+const int IN3 = 33, IN4 = 32;  // 右馬達
+const int PWM_FREQ = 5000, PWM_BITS = 8;  // ENA、ENB 的跳帽插著不拔，速度由 IN 腳的 PWM 控制
 const int SPEED = 180;             // 0 到 255
 const int L_DIR = 1, R_DIR = 1;    // 往反方向轉，就把那一邊改成 -1
 
@@ -194,12 +192,10 @@ const int L_DIR = 1, R_DIR = 1;    // 往反方向轉，就把那一邊改成 -1
 void drive(int left, int right) {
   left *= L_DIR;
   right *= R_DIR;
-  digitalWrite(IN1, left > 0);
-  digitalWrite(IN2, left < 0);
-  digitalWrite(IN3, right > 0);
-  digitalWrite(IN4, right < 0);
-  analogWrite(ENA, left != 0 ? SPEED : 0);
-  analogWrite(ENB, right != 0 ? SPEED : 0);
+  ledcWrite(IN1, left > 0 ? SPEED : 0);
+  ledcWrite(IN2, left < 0 ? SPEED : 0);
+  ledcWrite(IN3, right > 0 ? SPEED : 0);
+  ledcWrite(IN4, right < 0 ? SPEED : 0);
 }
 
 // 轉 2 秒，停 1 秒，並在 Serial Monitor 印出現在該怎麼轉
@@ -212,8 +208,8 @@ void test(const char* say, int left, int right) {
 }
 
 void setup() {
-  int pins[] = {ENA, IN1, IN2, IN3, IN4, ENB};
-  for (int i = 0; i < 6; i++) pinMode(pins[i], OUTPUT);
+  int pins[] = {IN1, IN2, IN3, IN4};
+  for (int i = 0; i < 4; i++) ledcAttach(pins[i], PWM_FREQ, PWM_BITS);  // 需要 ESP32 Arduino core 3.x
   drive(0, 0);
   Serial.begin(115200);
   delay(3000);
@@ -226,15 +222,121 @@ void loop() {
   test("RIGHT back", 0, -1);
 }
 `;
+
+/* LAB02 呼吸燈（PWM）。和 2_make_files/test_pwm 相同 */const pwm=()=>`// LAB02 呼吸燈：用 PWM 讓小燈漸亮、漸暗
+// 開發板選「ESP32 Dev Module」，需要 ESP32 Arduino core 3.x
+const int LED = 2;            // 主控板上的小燈
+const int PWM_FREQ = 5000;    // 每秒開關幾次
+const int PWM_BITS = 8;       // 亮度 0 到 255
+
+void setup() {
+  ledcAttach(LED, PWM_FREQ, PWM_BITS);  // 把這支腳變成 PWM 輸出
+}
+
+void loop() {
+  for (int duty = 0; duty <= 255; duty++) {  // 漸亮
+    ledcWrite(LED, duty);
+    delay(5);
+  }
+  for (int duty = 255; duty >= 0; duty--) {  // 漸暗
+    ledcWrite(LED, duty);
+    delay(5);
+  }
+}
+`;
+/* LAB04 兩顆馬達：動作寫成函式，delay 放在主程式。和 2_make_files/test_functions 相同 */const fns=()=>`// LAB04 兩顆馬達：把動作寫成函式，delay 放在 loop
+// 開機後等 3 秒，照順序走一回合，一直重複。不用手機
+const int IN1 = 27, IN2 = 26;  // 左馬達
+const int IN3 = 33, IN4 = 32;  // 右馬達
+const int PWM_FREQ = 5000, PWM_BITS = 8;  // ENA、ENB 的跳帽插著不拔
+const int SPEED = 180;                    // 0 到 255
+
+// 四個腳位各送出多少 PWM：左馬達 a、b，右馬達 c、d
+void setMotors(int a, int b, int c, int d) {
+  ledcWrite(IN1, a);
+  ledcWrite(IN2, b);
+  ledcWrite(IN3, c);
+  ledcWrite(IN4, d);
+}
+
+void forward()   { setMotors(SPEED, 0, SPEED, 0); }
+void backward()  { setMotors(0, SPEED, 0, SPEED); }
+void turnLeft()  { setMotors(0, SPEED, SPEED, 0); }
+void turnRight() { setMotors(SPEED, 0, 0, SPEED); }
+void stopMotor() { setMotors(0, 0, 0, 0); }
+
+void setup() {
+  int pins[] = {IN1, IN2, IN3, IN4};
+  for (int i = 0; i < 4; i++) ledcAttach(pins[i], PWM_FREQ, PWM_BITS);
+  stopMotor();
+  delay(3000);
+}
+
+void loop() {
+  forward();    delay(500);  stopMotor(); delay(150);
+  turnRight();  delay(500);  stopMotor(); delay(150);
+  turnLeft();   delay(500);  stopMotor(); delay(150);
+  backward();   delay(500);
+  stopMotor();  delay(1000);
+}
+`;
+/* LAB05 連上學校 Wi-Fi，印出 IP。和 2_make_files/test_wifi 相同 */const sta=()=>`// LAB05 連上學校 Wi-Fi，在 Serial Monitor 印出手機要輸入的網址
+// Serial Monitor 右下角選 115200 baud
+#include <WiFi.h>
+
+const char* SSID = "你的 Wi-Fi 名稱";  // 自己填。不要把真的名稱和密碼放進公開的檔案
+const char* PASS = "你的 Wi-Fi 密碼";
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.begin(SSID, PASS);
+  Serial.print("連線中");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println();
+  Serial.print("手機瀏覽器輸入 http://");
+  Serial.println(WiFi.localIP());
+}
+
+void loop() {}
+`;
+/* 夾爪（選做加分）：servo 接 13 號腳。和 2_make_files/test_servo 相同 */const servo=()=>`// 加分：夾爪 servo 測試。訊號線接 13 號腳，開機後轉到 0、90、180 度各停 1 秒
+// servo 的電要另外接 5 V（降壓模組），不能接主控板的 3V3；GND 要和主控板共地
+const int SERVO = 13;
+const int SERVO_FREQ = 50, SERVO_BITS = 16;  // servo 每 20 毫秒收一次脈衝
+
+// 角度 0 到 180 度，換成 0.5 到 2.4 毫秒的脈衝
+void servoAngle(int deg) {
+  int us = map(constrain(deg, 0, 180), 0, 180, 500, 2400);
+  ledcWrite(SERVO, (uint32_t)us * 65535UL / 20000UL);
+}
+
+void setup() {
+  ledcAttach(SERVO, SERVO_FREQ, SERVO_BITS);  // 需要 ESP32 Arduino core 3.x
+  servoAngle(90);
+  delay(1000);
+}
+
+void loop() {
+  servoAngle(0);
+  delay(1000);
+  servoAngle(90);
+  delay(1000);
+  servoAngle(180);
+  delay(1000);
+}
+`;
 const LINES=code().split('\n'),at=s=>LINES.findIndex(l=>l.trim().startsWith(s));
 /* 接線步驟：[標題, 為什麼, 一行一件事, 手冊用的代號]。沒寫代號就是第幾步，3D 零件依 at 逐一出現 */
 const steps=b=>[
 ['放好五種零件',`先關掉兩個電池的開關、拔掉 USB，再開始接線。畫面是從機器人後方往前看，左馬達在左邊，右馬達在右邊。馬達先平放在桌上，軸朝上，不用做支架。`,['主控板，30 腳','馬達驅動模組','TT 減速馬達 2 顆',`${b.name}，給馬達用`,'18650 單節電池板，給主控板用']],
-['拔掉兩個跳帽','馬達驅動模組的 ENA、ENB 出廠時插著跳帽，馬達會一直全速。拔掉才能用程式調速。',['拔掉 ENA、ENB 的跳帽','各露出兩根針，只接標示 ENA、ENB 的那根。另一根是 5 V，接錯會燒壞主控板，先用電表量','「5V 致能」跳帽要留著，馬達驅動模組自己的晶片靠它供電']],
+['跳帽都留著','馬達驅動模組的 ENA、ENB 出廠時插著跳帽，兩邊的馬達就一直啟用。這次不拔，只接 4 條控制線，速度用程式在 IN 腳上調。',['ENA、ENB 的跳帽留著，一個都不要拔','「5V 致能」的跳帽也留著，馬達驅動模組自己的晶片靠它供電','ENA、ENB 的針不用接線，主控板的 13 號腳留給夾爪']],
 ['接兩顆馬達','每顆馬達兩條線，鎖進同一側的藍色端子。方向相反不用擔心，後面有一頁專門測。',['人站在機器人後面、面向前方，左手邊就是左馬達','左馬達接 OUT1、OUT2','右馬達接 OUT3、OUT4','鎖好後輕拉，不能鬆脫']],
 ['接共地','兩塊板子各用各的電池，GND 還是一定要相接，控制訊號才有共同的 0 伏特。分開供電是因為馬達一啟動，電壓會突然往下掉，共用電池時主控板可能重新開機。',['馬達驅動模組的 GND 到主控板的 GND，黑線','馬達驅動模組的 5V 端子空著，不要接到主控板']],
-['接左馬達的控制線','ENA 決定快慢，IN1、IN2 決定方向。',['ENA 到 13，橘線','IN1 到 27，綠線','IN2 到 26，藍線']],
-['接右馬達的控制線','和左邊相同的三條線。六條控制線加一條共地線，都在主控板的同一排。',['IN3 到 25，紫線','IN4 到 33，青線','ENB 到 32，桃紅線']],
+['接左馬達的控制線','IN1、IN2 決定左馬達往哪邊轉，程式在哪一腳送出 PWM，馬達就往那個方向轉，送得多就轉得快。',['IN1 到 27，綠線','IN2 到 26，藍線']],
+['接右馬達的控制線','和左邊相同的兩條線。四條控制線加一條共地線，一共五條。',['IN3 到 33，紫線','IN4 到 32，青線']],
 ['接電源供應器',`第一次通電先不用電池。電源供應器可以限制電流，線接錯時會自動壓低，板子比較不會燒掉。`,['輸出先關著。電壓調 7.4 V，限流調 1 A','紅線到 12V 端子','黑線到 GND 端子，和主控板的黑線鎖在一起','端子鎖緊，兩條線不能互相碰到'],'ps'],
 ['上傳馬達測試程式','主控板只有一個 USB 孔，測試時由電腦供電，走路時接電池板。',['電源供應器的輸出關著','插上電腦的 USB 線，主控板的燈會亮','複製下面的馬達測試程式，照「電腦」的方法上傳','USB 線先不要拔'],8],
 ['開電源，看馬達轉',`馬達測試程式會讓左馬達往前、往後，再換右馬達。正常時電流只有零點幾安培。`,['按下電源供應器的輸出，同時看電流','電流一下子頂到 1 A，馬上關掉，找接錯或碰在一起的線','看左、右馬達有沒有照順序轉','方向相反，到「馬達方向」頁修正'],'spin'],
@@ -245,8 +347,8 @@ const BUGS=[
 {id:'swap',s:'按「前進」，機器人在原地左轉。按「左轉」，反而往前走。',a:'左馬達的兩條線接反了',why:'左馬達轉的方向永遠和程式相反。把 OUT1、OUT2 的兩條線對調，不用改程式。'},
 {id:'cross',s:'前進、後退都正常，但按「左轉」會右轉，按「右轉」會左轉。',a:'左、右馬達接到對方的端子',why:'左馬達接到 OUT3、OUT4，右馬達接到 OUT1、OUT2。兩顆馬達的線要互換。'},
 {id:'gnd',s:'兩塊板子的燈都亮，手機也連得上，但按什麼馬達都不動。',a:'馬達驅動模組和主控板的 GND 沒有相接',why:'兩邊各用各的電池，沒有共同的 0 伏特，馬達驅動模組就讀不到訊號。把黑線接回主控板的 GND。'},
-{id:'jump',s:'前進時一直往右偏。把程式的 SPEED 調小，左馬達還是全速。',a:'ENA 的跳帽沒有拔掉',why:'跳帽讓 ENA 一直是高電位，程式管不到左馬達的速度。拔掉跳帽，把 ENA 接到 13。'},
-{id:'pin',s:'按「前進」，左馬達不動。按「後退」，兩顆馬達都正常。',a:'IN1 的線插錯腳位',why:'綠線插在 14，程式控制的是 27。IN1 一直是低電位，左馬達就只能後退。把綠線改插 27。'},
+{id:'jump',s:'前進時右馬達在轉，左馬達完全不動，往後退也一樣。線和方向都檢查過了。',a:'ENA 的跳帽被拔掉了',why:'沒有跳帽，ENA 沒有訊號，左邊的馬達就不會啟用。把跳帽插回 ENA 的兩根針。'},
+{id:'pin',s:'按「前進」，左馬達不動。按「後退」，兩顆馬達都正常。',a:'IN1 的線插錯腳位',why:'綠線插在 14，程式控制的是 27。IN1 一直沒有訊號，左馬達就只能後退。把綠線改插 27。'},
 {id:'low',s:'手機一直連得上，方向也都對，但兩側都轉得很慢，放到地上就走不動。',a:'馬達電池快沒電了',why:'主控板有自己的電池，所以不會斷線。馬達用的是另一個電池，換上兩顆充飽的 18650。'},
 {id:'off',s:'馬達驅動模組的燈亮了，主控板的燈不亮，手機找不到機器人。',a:'主控板的電池板沒有打開',why:'兩個電池要分別打開。按電池板的開關，看到主控板的燈亮，手機才找得到。'},
 {id:'lost',s:'遙控都正常。但手機一斷線，機器人就一直往前走，停不下來。',a:'程式少了「斷線就停車」那一行',why:'接線沒有問題。loop 裡要有 if (!BT.hasClient())，斷線時才會停。'}];
@@ -254,14 +356,14 @@ const BUGS=[
 function run(cmd,{speed=180,bug='',link=true,weak=false}={}){
 if(!link&&bug!=='lost')cmd='S';
 const[,l,r]=CMD[cmd],low=weak||bug==='low',esp=bug!=='off';
-const on=esp,pin={IN1:on&&l>0?1:0,IN2:on&&l<0?1:0,IN3:on&&r>0?1:0,IN4:on&&r<0?1:0,ENA:on&&l?speed:0,ENB:on&&r?speed:0};
+const on=esp,pin={IN1:on&&l>0?speed:0,IN2:on&&l<0?speed:0,IN3:on&&r>0?speed:0,IN4:on&&r<0?speed:0};
 // 馬達驅動模組端子實際收到的訊號
-const a=bug==='pin'?0:pin.IN1,ea=bug==='jump'?255:pin.ENA;let L=(a-pin.IN2)*ea,R=(pin.IN3-pin.IN4)*pin.ENB;
+const a=bug==='pin'?0:pin.IN1,ea=bug==='jump'?0:1;let L=(a-pin.IN2)*ea,R=pin.IN3-pin.IN4;
 /* 沒有共地時訊號進不去；電池快沒電時轉得很慢 */const g=bug==='gnd'?0:low?.35:1;L*=g;R*=g;if(bug==='swap')L=-L;if(bug==='cross')[L,R]=[R,L];L=L||0;R=R||0;
 const lines=!on?[]:!link&&bug!=='lost'?[at('if (!BT.hasClient'),...drv()]:[at(`case '${cmd}'`),...drv()];
 return{cmd,esp,low,pin,L,R,lines,move:move(L,R)};}
-const drv=()=>{const i=at('digitalWrite(IN1');return[0,1,2,3,4,5].map(k=>i+k);};
+const drv=()=>{const i=at('ledcWrite(IN1');return[0,1,2,3].map(k=>i+k);};
 function move(L,R){if(!L&&!R)return'不動';const s=Math.sign;if(L&&R){if(s(L)!==s(R))return L<0?'原地左轉':'原地右轉';const d=Math.abs(L)-Math.abs(R),w=L>0?'前進':'後退';return Math.abs(d)<8?w:w+(d>0?'，往右偏':'，往左偏');}
 return L?(L>0?'只有左側動，往右轉':'只有左側後退'):(R>0?'只有右側動，往左轉':'只有右側後退');}
-return{WIRES,PIN,CMD,code,wifi,steps,BUGS,led,spin,run,move};})();
+return{WIRES,PIN,CMD,code,wifi,steps,BUGS,led,spin,pwm,fns,sta,servo,run,move};})();
 if(typeof module!=='undefined')module.exports=CIR;

@@ -1,6 +1,6 @@
 // 兩個 3D 畫面（機器人、電路）共用的舞台、材質與零件模型。單位 mm，零件原點在底面中心
 const KIT=(()=>{const TAU=Math.PI*2,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let T,MAT,WOOD,wi=0;
-const WIRE=['#c8382c','#2b3032','#dd8a12','#3c9a55','#3576bd','#8353b0','#1e97a0','#c23f78'];
+const WIRE=['#c8382c','#2b3032','#3c9a55','#3576bd','#8353b0','#1e97a0'];
 const cv=(w,h,f,rep=true)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t;};
 let sd=11;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
 const std=(c,r=.5,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,envMapIntensity:.8});
