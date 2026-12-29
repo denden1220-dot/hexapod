@@ -12,26 +12,51 @@ const H={done:()=>[],mark:()=>{},go:()=>{}};
 const KEYS=['l1','l2','l3','l4','l5','l6'];
 const key=i=>'gate.'+KEYS[i]+'@1';
 
+/* 通識頁的大圖：自己畫的骨架示意圖，字少、圖大 */
+const fig=(svg,cap)=>{const f=el('figure','cfig');f.innerHTML=svg;if(cap)f.append(el('figcaption','',cap));return f;};
+const bx=(x,y,w,h,t,c='#e8f0ee',s2='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${c}" stroke="#14594a" stroke-width="2"/><text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle" font-size="16" font-weight="700" fill="#14302a">${t}</text>${s2?`<text x="${x+w/2}" y="${y+h/2+24}" text-anchor="middle" font-size="12" fill="#445">${s2}</text>`:''}`;
+const ar=(x1,y1,x2,y2,t='')=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#14594a" stroke-width="3" marker-end="url(#ah)"/>${t?`<text x="${(x1+x2)/2}" y="${(y1+y2)/2-8}" text-anchor="middle" font-size="12" fill="#445">${t}</text>`:''}`;
+const defs='<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14594a"/></marker></defs>';
+const FIG={
+robot:()=>fig(`<svg viewBox="0 0 680 190" role="img" aria-label="四類機器人：工業機器人、服務型機器人、教育機器人、仿生機器人">${defs}
+<g stroke="#14594a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(20 10)"><path d="M10 150h110M65 150v-50l40-40 40 20"/><circle cx="65" cy="100" r="6"/><circle cx="105" cy="60" r="6"/><path d="M145 80l12-8M145 80l12 8"/></g>
+<g transform="translate(190 10)"><rect x="10" y="90" width="120" height="50" rx="12"/><circle cx="35" cy="150" r="12"/><circle cx="105" cy="150" r="12"/><path d="M40 90V60h60v30"/><circle cx="70" cy="40" r="14"/></g>
+<g transform="translate(360 10)"><rect x="25" y="70" width="90" height="40" rx="10"/><path d="M35 110l-12 40M55 110l-4 40M85 110l4 40M105 110l12 40"/><circle cx="130" cy="82" r="3"/></g>
+<g transform="translate(520 10)"><path d="M30 100q40-60 90 0q-45 20-90 0z"/><path d="M45 105l-14 40M70 112l-4 38M100 112l4 38M120 105l14 40M30 90l-18-14M120 90l18-14"/></g></g>
+<g font-size="16" font-weight="700" fill="#14302a" text-anchor="middle"><text x="90" y="178">工業</text><text x="260" y="178">服務</text><text x="430" y="178">教育</text><text x="595" y="178">仿生</text></g></svg>`,'四大類：工業、服務、娛樂與教育、其他（仿生、探勘、醫療）。我們做的是教育和仿生。'),
+parts:()=>fig(`<svg viewBox="0 0 680 220" role="img" aria-label="機器人五要素：感測器把訊號送給控制器，控制器指揮致動器，致動器推動機構，電池供應驅動力">${defs}
+${bx(10,20,130,70,'感測器','#fff4d6','這次可選配')}${bx(190,20,130,70,'控制器','#e8f0ee','ESP32 主控板')}${bx(370,20,130,70,'致動器','#e8f0ee','TT 馬達')}${bx(540,20,130,70,'機構','#e8f0ee','曲柄、連桿、腳')}
+${ar(140,55,190,55)}${ar(320,55,370,55)}${ar(500,55,540,55)}${bx(280,140,170,60,'驅動力','#ffe9e6','18650 電池')}${ar(335,140,260,92)}${ar(395,140,440,92)}</svg>`,'訊號從左傳到右；電池給控制器和馬達電。'),
+board:()=>fig(`<svg viewBox="0 0 680 230" role="img" aria-label="ESP32 主控板：USB 孔、無線、腳位、EN 與 BOOT 鍵">
+<rect x="150" y="50" width="380" height="130" rx="12" fill="#2f4f8f"/><rect x="165" y="95" width="46" height="46" rx="4" fill="#cfd6e4"/><rect x="330" y="65" width="110" height="60" rx="6" fill="#222"/><text x="385" y="100" text-anchor="middle" font-size="13" fill="#fff">ESP32</text><circle cx="490" cy="150" r="9" fill="#c9d6ee"/><circle cx="450" cy="150" r="9" fill="#c9d6ee"/><path d="M165 58h350M165 172h350" stroke="#d7b64a" stroke-width="5" stroke-dasharray="3 6"/>
+<g font-size="14" fill="currentColor" font-weight="700"><text x="188" y="36" text-anchor="middle">USB 孔</text><path d="M188 42v50" stroke="currentColor" stroke-width="2"/><text x="385" y="36" text-anchor="middle">晶片：Wi-Fi、藍牙</text><path d="M385 42v22" stroke="currentColor" stroke-width="2"/><text x="340" y="212" text-anchor="middle">上下兩排腳位（GPIO）</text><path d="M340 196v-20" stroke="currentColor" stroke-width="2"/><text x="470" y="36" text-anchor="middle">EN／BOOT 鍵</text><path d="M470 42v98" stroke="currentColor" stroke-width="2"/></g></svg>`,'USB 供電和上傳程式；晶片內建無線；腳位輸出 HIGH、LOW 或 PWM。'),
+power:()=>fig(`<svg viewBox="0 0 680 230" role="img" aria-label="供電：兩顆 18650 7.4 伏經馬達驅動模組到馬達；USB 5 伏給主控板；兩邊共地">${defs}
+${bx(10,20,150,60,'2 顆 18650','#ffe9e6','7.4 V')}${bx(250,20,170,60,'馬達驅動模組','#e8f0ee','約吃掉 2 V')}${bx(520,20,150,60,'馬達','#e8f0ee','約 5 V')}${ar(160,50,250,50)}${ar(420,50,520,50)}
+${bx(10,140,150,60,'USB／電池板','#ffe9e6','5 V')}${bx(250,140,170,60,'ESP32 主控板','#e8f0ee','控制訊號')}${ar(160,170,250,170)}${ar(335,140,335,82,'IN1–IN4')}
+<path d="M10 118H670" stroke="#2b3032" stroke-width="3" stroke-dasharray="8 6"/><text x="600" y="112" font-size="13" fill="#2b3032">GND 共地</text></svg>`,'馬達和主控板分開供電，GND 接在一起。直接測馬達用 5 V，經過驅動模組用 7.4 V。'),
+pins:()=>fig(`<svg viewBox="0 0 680 210" role="img" aria-label="這次用到的腳：27、26、33、32 接馬達驅動模組，13 夾爪，18、19 LED 和蜂鳴器，21、22 自動對位">
+<g font-size="15" font-weight="700" text-anchor="middle">${[['27','IN1','#3c9a55'],['26','IN2','#3576bd'],['33','IN3','#8353b0'],['32','IN4','#1e97a0'],['13','夾爪','#d99a1b'],['18','LED','#c2410c'],['19','蜂鳴器','#c2410c'],['21','對位左','#667'],['22','對位右','#667']].map(([n,t,c],i)=>`<rect x="${12+i*73}" y="40" width="62" height="62" rx="10" fill="${c}"/><text x="${43+i*73}" y="78" fill="#fff" font-size="22">${n}</text><text x="${43+i*73}" y="128" fill="#14302a" font-size="14">${t}</text>`).join('')}</g>
+<text x="12" y="24" font-size="13" fill="#445">馬達（必接）</text><text x="304" y="24" font-size="13" fill="#445">加分選做</text><path d="M10 160h660" stroke="#c2410c" stroke-width="2"/><text x="12" y="190" font-size="14" fill="#c2410c" font-weight="700">不要亂接：0、2、12、15（開機）　1、3（USB）　34–39（只能輸入）</text></svg>`,'板子上印的 D 或 GPIO 後面的數字，就是程式裡寫的腳位。')};
 /* ---------- 通識 ---------- */
 const BASIC=[
-['robot','機器人通識',()=>art('robot',
+['robot','機器人通識',()=>art('robot',FIG.robot(),
  grid(sec('機器人是什麼',ul(['代替人做危險、粗重、重複的工作。','由程式控制，半自動或全自動完成。','「Robota」是捷克文的「工人」，後來才叫 Robot。'])),
   sec('四大類型',table(['類型','特色','例子'],[['工業機器人','高精度、重複性高','機械手臂、自動化產線'],['服務型機器人','和人互動','送餐、掃地、導覽'],['娛樂與教育機器人','結構簡單、好操作','這次的仿生六足'],['其他機器人','仿生、探勘、醫療、救災','四足機器狗、探測車']]))),
  sec('為什麼要跨領域',ul(['控制：讓它照指令動。','機械：骨架和連桿，讓它能動。','電機電子：電池、馬達、線路。','資訊與 AI：程式、無線、影像辨識。','仿生還要看生物怎麼走路。']),el('p','lsub','學習單一：寫出三種機器人和它們代替人做的事。'))
 )],
-['parts','五要素',()=>art('parts',
+['parts','五要素',()=>art('parts',FIG.parts(),
  sec('一台機器人的五個部分',table(['要素','做什麼','這次的六足'],[['控制器','大腦，算和下指令','ESP32 主控板'],['致動器','把訊號變成動作','TT 減速馬達'],['驅動力','動作需要的能量','18650 電池'],['機構','把動作傳出去、改方向','曲柄、連桿、腳'],['感測器','感覺外面的世界','基本款沒有；磁簧開關是選用']])),
  grid(sec('機件和機構',ul(['機件：一個零件，例如曲柄、螺絲。','機構：好幾個機件組成、彼此會動。','結構：不會動，撐住重量。'])),sec('想一想',ul(['沒有感測器，機器人怎麼知道走到哪？','換成更大的電池，哪個要素會被影響？']),el('p','lsub','學習單三：每桌一人找一項，查一個例子。')))
 )],
-['board','控制板比較',()=>art('board',
+['board','控制板比較',()=>art('board',FIG.board(),
  sec('常見的學習用控制板',table(['','Arduino','ESP32','樹莓派'],[['程式','Scratch、C/C++、Python','C/C++、Python 等','多種語言'],['作業系統','沒有','沒有','有'],['網路','要另外加模組','內建 Wi-Fi 和藍牙','Ethernet，部分有 Wi-Fi'],['性能','控制感測器、驅動元件','比 Arduino 強，適合無線','像小電腦，可處理影像'],['適合','智慧小車、機械手臂','遙控、物聯網','影像辨識、伺服器']])),
  grid(sec('為什麼選 ESP32',ul(['內建 Wi-Fi，手機可以直接遙控。','用 Arduino IDE 就能寫。','腳位夠多，也能接加分功能。'])),sec('微控制器在做什麼',ul(['腳位輸出高電壓（1）或低電壓（0）。','也可以讀進電子訊號。','PWM 能輸出不同大小的平均電壓，下一頁實驗會用到。']),el('p','lsub','學習單四：自己查一款控制板，填進同一張表。')))
 )],
-['power','電池與電壓',()=>art('power',
+['power','電池與電壓',()=>art('power',FIG.power(),
  sec('這台機器人的電',table(['項目','電壓','說明'],[['一顆 18650','約 3.7 V（充飽 4.2 V）','低於 3.2 V 就要充電'],['兩顆串聯','約 7.4 V（充飽 8.4 V）','給馬達驅動模組，再送到馬達'],['單節電池板','5 V','USB 供電給主控板'],['TT 馬達','約 3 到 6 V','常見額定；要看自己的馬達型號'],['驅動模組','會吃掉約 2 V','7.4 V 進去，馬達約得 5 V']])),
  grid(sec('測試時用幾伏',ul(['馬達直接接電源供應器：5 V，限流 1 A。','經過馬達驅動模組：7.4 V，限流 1 A。','走路時：兩顆 18650 的電池盒。'])),sec('為什麼馬達和主控板分開供電',ul(['馬達一啟動，電壓會突然往下掉。','主控板共用電池會重開機。','兩邊只有 GND 要接在一起。'])))
 )],
-['pins','主控板腳位',()=>art('pins',
+['pins','主控板腳位',()=>art('pins',FIG.pins(),
  sec('這次用到的腳',table(['腳','用途'],[['27、26','左馬達 IN1、IN2'],['33、32','右馬達 IN3、IN4'],['2','主控板上的小燈（LAB01、02）'],['13','夾爪 servo（加分選做）'],['18、19','加分的 LED、蜂鳴器'],['21、22','左右腳自動對位開關（選配）']])),
  sec('不要亂接的腳',table(['腳','為什麼'],[['34 到 39','只能輸入，不能輸出 PWM'],['0、2、12、15','開機模式腳，亂接會開不了機（2 號腳的小燈只當輸出用）'],['1、3','USB 上傳用，會干擾燒錄']])),
  sec('板子上的燈和鍵',ul(['PWR：電源燈。','EN：重新開機。BOOT：燒錄鍵。','D2：2 號腳的小燈。']))
