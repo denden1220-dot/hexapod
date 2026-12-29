@@ -41,10 +41,33 @@ const BASIC=[
   sec('下課前',ul(['程式存成 txt，傳到雲端。','電機影片 3 到 5 秒，傳到雲端。','材料盒放回班級櫃，工具盒放回推車。','電源供應器關掉，筆電按號碼收好，平板按號碼充電。','零件裝夾鏈袋，工具還老師。']))),
  sec('LAB 的零件',table(['品項','數量'],[['ESP32 主控板','1'],['傳輸線（要能傳資料）','1'],['LED','3'],['麵包板','1'],['杜邦線 母對公','4'],['杜邦線 公對公','2']])),
  el('p','lsub','杜邦線用前用電表蜂鳴檔測通，盡量不要撕開排線。細節照班上的收納方式調整。'))]
+,
+['lang','Arduino 程式入門',()=>art('lang',
+ grid(sec('程式的骨架',el('p','','Arduino 的程式（叫 sketch）一定有兩個函式：'),ul(['void setup()：開機後只做一次，用來設定腳位、開序列埠。','void loop()：做完 setup 後，一直重複做，直到斷電。']),el('p','lsub','void 的意思是這個函式做完不回傳東西。')),
+  sec('第一支程式',code(`void setup() {
+  pinMode(2, OUTPUT);     // 2 號腳設成輸出
+  Serial.begin(115200);   // 打開序列埠，速度 115200
+}
+
+void loop() {
+  digitalWrite(2, HIGH);  // 2 號腳輸出高電壓，小燈亮
+  delay(500);             // 等 500 毫秒
+  digitalWrite(2, LOW);   // 輸出低電壓，小燈滅
+  delay(500);
+}`))),
+ sec('常用指令',table(['指令','做什麼','例子'],[['pinMode(腳, OUTPUT)','設定這支腳是輸出（INPUT 是輸入）','pinMode(2, OUTPUT);'],['digitalWrite(腳, HIGH／LOW)','輸出高電壓或低電壓','digitalWrite(2, HIGH);'],['delay(毫秒)','等一段時間，程式停在這裡','delay(500);'],['Serial.begin(速度)','打開序列埠，速度要和監控窗一致','Serial.begin(115200);'],['Serial.println(內容)','把文字或數字印到序列埠監控窗','Serial.println("ON");'],['ledcAttach(腳, 頻率, 位元數)','讓一支腳可以輸出 PWM（core 3.x）','ledcAttach(27, 5000, 8);'],['ledcWrite(腳, 數字)','輸出 PWM，數字 0 到 255','ledcWrite(27, 128);'],['for、if','重複做幾次、依條件決定做不做','for (int i = 0; i < 255; i++) { }']])),
+ grid(sec('寫法的規定',ul(['每一行指令的最後要加分號 ;','大括號 { } 要成對。','大小寫不一樣就是不同的字：delay 不能寫成 Delay。','// 後面是註解，電腦不會執行，給人看的。','腳位編號是 GPIO 號碼，不是板子上印的順序。'])),
+  sec('變數和常數',ul(['int speed = 180;：存一個整數，之後可以改。','const int IN1 = 27;：腳位這種不會變的數字，用 const 當名字，改腳位只要改一處。','名字要看得懂，例如 IN1 比 a 好。']))),
+ sec('編譯出錯怎麼看',table(['紅字','通常是','怎麼辦'],[["expected ';' before …",'少了分號','看紅字指的那一行，和它的上一行'],["'xxx' was not declared in this scope",'名字拼錯，或函式、變數還沒宣告','檢查大小寫、拼字'],['ledcAttach 找不到','ESP32 套件太舊','開發板管理員更新到 3.x'],['Failed to connect to ESP32','主控板沒進入燒錄模式或連接埠選錯','檢查連接埠；按住 BOOT 再按上傳']])),
+ el('p','lsub','腳位和接線的細節在「主控板腳位」，每個實驗都會把用到的指令再用一次。'))],
+['quick','每堂快速檢查',()=>art('quick',
+ el('p','','每堂課開始寫程式或接線之前，先照順序檢查這四項。全部通過再往下做，不通過就先處理，不要硬做。'),
+ sec('四項檢查',table(['項目','怎麼看','沒通過怎麼辦'],[['1　軟體介面','Arduino IDE 打得開，選單是中文。左上選開發板是 ESP32 Dev Module。','到「電腦」頁，照步驟改中文、安裝或更新 ESP32 開發板。'],['2　主控板','USB 接上後，板上電源燈（PWR）亮。按左上的勾勾，編譯完沒有紅字。','換一條能傳資料的 USB 線；換一個 USB 孔；還是不亮請老師看。'],['3　連接埠','「工具→連接埠」有一個 COM。不確定是哪個，就拔掉再插，新出現的那個。序列埠監控窗右下角選 115200。','裝 CH340 或 CP210x 驅動程式；重新插拔；重開 Arduino IDE。'],['4　接線','杜邦線用電表蜂鳴檔測過會通。接線和「主控板腳位」一致。電池和電源供應器先關，確認沒有裸線碰在一起，再開電。','一條一條對照腳位表；有一條不確定就拔掉重接。']])),
+ sec('30 秒小測試',ul(['傳「LAB01 閃爍」的程式。上傳成功，小燈會閃，序列埠監控窗會印 ON、OFF。','這代表軟體、主控板、連接埠、傳輸線四樣都正常。']),el('p','lsub','第一次上課要完整做一次；之後每堂課開始，用上面這四項看一眼就好。')))]
 ];
 
 /* ---------- 控制實驗 ---------- */
-const STEPS=['原理','接線','程式','修改任務','驗證','常見錯誤'];
+let CTX={log(){},code(){}};
 let tick=null;const live=[];
 const loop=()=>{for(const f of live)f();};
 const run=f=>{live.push(f);if(!tick)tick=setInterval(loop,100);};
@@ -52,25 +75,25 @@ const vis=e=>e.isConnected&&e.offsetParent!==null;
 const range=(min,max,v,on)=>{const r=el('input');r.type='range';r.min=min;r.max=max;r.value=v;r.oninput=()=>on(+r.value);return r;};
 const lbl=(t,...n)=>{const l=el('label','lw');l.append(el('span','',t),...n);return l;};
 
-function wBlink(){const w=el('div','wg'),led=el('div','led'),say=el('p','','');let ms=500,on=false,t=0;
- const r=range(100,1500,500,v=>{ms=v;say.textContent=`亮 ${ms} 毫秒、暗 ${ms} 毫秒，一秒閃 ${(1000/(2*ms)).toFixed(1)} 次。delay(${ms});`;});r.oninput();
- run(()=>{if(!vis(w))return;t+=100;if(t>=ms){t=0;on=!on;led.classList.toggle('on',on);}});
+function wBlink(){const cx=CTX,w=el('div','wg'),led=el('div','led'),say=el('p','','');let ms=500,on=false,t=0;
+ const r=range(100,1500,500,v=>{ms=v;say.textContent=`亮 ${ms} 毫秒、暗 ${ms} 毫秒，一秒閃 ${(1000/(2*ms)).toFixed(1)} 次。delay(${ms});`;cx.code(c=>c.replace(/delay\(\d+\)/g,`delay(${ms})`));});r.oninput();
+ run(()=>{if(!vis(w))return;t+=100;if(t>=ms){t=0;on=!on;led.classList.toggle('on',on);cx.log(on?'ON':'OFF');}});
  w.append(lbl('delay 幾毫秒',r),led,say);return w;}
 
-function wPwm(){const w=el('div','wg'),led=el('div','led'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),say=el('p','','');svg.setAttribute('viewBox','0 0 300 70');svg.setAttribute('role','img');svg.setAttribute('aria-label','PWM 波形，高的部分占整個週期的比例就是占空比');
+function wPwm(){const cx=CTX,w=el('div','wg'),led=el('div','led'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),say=el('p','','');svg.setAttribute('viewBox','0 0 300 70');svg.setAttribute('role','img');svg.setAttribute('aria-label','PWM 波形，高的部分占整個週期的比例就是占空比');
  const draw=d=>{const p=d/255,u=75;let o='M0 60';for(let i=0;i<4;i++){const x=i*u;o+=`L${x} 10L${x+u*p} 10L${x+u*p} 60L${x+u} 60`;}svg.innerHTML=`<path d="${o}" fill="none" stroke="currentColor" stroke-width="3"/>`;led.style.opacity=.12+.88*p;led.classList.add('on');say.textContent=`ledcWrite(LED, ${d});　占空比 ${Math.round(p*100)}%，平均電壓約 ${(3.3*p).toFixed(1)} V`;};
- const r=range(0,255,128,draw);draw(128);w.append(lbl('亮度 duty（0 到 255）',r),svg,led,say);return w;}
+ const r=range(0,255,128,v=>{draw(v);cx.log('duty = '+v+'（'+Math.round(v/2.55)+'%）');});draw(128);w.append(lbl('亮度 duty（0 到 255）',r),svg,led,say);return w;}
 
-function wMotor(){const w=el('div','wg'),m=el('div','mot'),say=el('p',''),a=el('p','lsub');let p=0,q=0;
+function wMotor(){const cx=CTX,w=el('div','wg'),m=el('div','mot'),say=el('p',''),a=el('p','lsub');let p=0,q=0;
  const draw=()=>{const n=p-q;m.style.animationDuration=n?(2.4-1.9*Math.abs(n)/255)+'s':'0s';m.style.animationDirection=n<0?'reverse':'normal';m.classList.toggle('stop',!n);
   say.textContent=n>0?`往前轉，速度 ${Math.round(n/2.55)}%`:n<0?`往後轉，速度 ${Math.round(-n/2.55)}%`:(p||q)?'兩腳一樣大：煞車，不會轉':'兩腳都是 0：停止';a.textContent=`IN1 = ${p}、IN2 = ${q}`;};
- const r1=range(0,255,0,v=>{p=v;draw();}),r2=range(0,255,0,v=>{q=v;draw();});draw();
+ const lg=()=>cx.log(`IN1=${p} IN2=${q}：${say.textContent}`),r1=range(0,255,0,v=>{p=v;draw();lg();}),r2=range(0,255,0,v=>{q=v;draw();lg();});draw();
  w.append(lbl('IN1 的 PWM',r1),lbl('IN2 的 PWM',r2),m,say,a);return w;}
 
-function wFn(){const w=el('div','wg'),say=el('p','lsub','按按看，每個函式四個腳位各送出多少。');
+function wFn(){const cx=CTX,w=el('div','wg'),say=el('p','lsub','點一列，看這個函式送出什麼、機器人怎麼動。');
  const rows=[['forward','前進','F'],['backward','後退','B'],['turnLeft','左轉','L'],['turnRight','右轉','R'],['stopMotor','停止','S']],t=el('table','ltb');
  const h=el('tr');for(const x of['函式','IN1','IN2','IN3','IN4','結果'])h.append(el('th','',x));t.append(h);
- for(const[fn,,c]of rows){const o=CIR.run(c,{speed:180}),q=el('tr');q.append(el('th','',fn+'()'));for(const k of['IN1','IN2','IN3','IN4'])q.append(el('td','',o.pin[k]));q.append(el('td','',o.move));t.append(q);}
+ for(const[fn,,c]of rows){const o=CIR.run(c,{speed:180}),q=el('tr','pick');q.tabIndex=0;q.append(el('th','',fn+'()'));for(const k of['IN1','IN2','IN3','IN4'])q.append(el('td','',o.pin[k]));q.append(el('td','',o.move));const hit=()=>{for(const y of t.querySelectorAll('tr.pick'))y.classList.toggle('on',y===q);say.textContent=`${fn}()：${o.move}`;cx.log(`${fn}() → IN1=${o.pin.IN1} IN2=${o.pin.IN2} IN3=${o.pin.IN3} IN4=${o.pin.IN4}`);};q.onclick=hit;q.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hit();}};t.append(q);}
  w.append(t,say);return w;}
 
 function wPrompt(){const w=el('div','wg'),sel=el('select'),box=el('textarea'),btn=el('button','','複製提示詞');sel.setAttribute('aria-label','想做的功能');btn.type='button';box.readOnly=true;box.rows=10;
@@ -92,49 +115,83 @@ function wServo(){const w=el('div','wg'),say=el('p',''),bar=el('div','claw');
  const draw=d=>{const us=Math.round(500+d/180*1900);bar.style.setProperty('--a',d);say.textContent=`${d} 度：脈衝 ${(us/1000).toFixed(2)} 毫秒，每 20 毫秒一次；servoAngle(${d});`;};
  const r=range(0,180,90,draw);draw(90);w.append(lbl('角度',r),bar,say);return w;}
 
-const SETUP=['打開 Arduino IDE。','工具→開發板→ESP32→ESP32 Dev Module。若選單沒有，選 ESP32-WROOM-DA Module。','工具→連接埠，選新出現的 COM。','按上傳。右下角出現「上傳完畢」才算成功。'];
+function figLed(){const w=el('div','figled');w.innerHTML=`<svg viewBox="0 0 420 220" role="img" aria-label="接線圖：2 號腳經 220 歐姆電阻接 LED 長腳，LED 短腳接 GND">
+<rect x="10" y="60" width="130" height="100" rx="8" fill="#2f4f8f"/><text x="75" y="112" fill="#fff" font-size="15" text-anchor="middle" font-weight="700">ESP32</text><text x="75" y="134" fill="#cfe0ff" font-size="12" text-anchor="middle">主控板</text>
+<circle cx="140" cy="85" r="5" fill="#d99a1b"/><circle cx="140" cy="135" r="5" fill="#2b3032"/>
+<path d="M140 85H210" stroke="#d99a1b" stroke-width="4" fill="none"/><rect x="210" y="76" width="56" height="18" rx="4" fill="#d8b878" stroke="#7a5a1a" stroke-width="2"/>
+<path d="M266 85H318" stroke="#d99a1b" stroke-width="4" fill="none"/><circle cx="340" cy="85" r="22" fill="#e04a3c" stroke="#8a1d12" stroke-width="3"/><path d="M318 85h-0" /><path d="M340 107V135H140" stroke="#2b3032" stroke-width="4" fill="none"/>
+<g font-size="13" fill="currentColor"><text x="140" y="52" text-anchor="middle">2 號腳</text><text x="238" y="62" text-anchor="middle">220 Ω 電阻</text><text x="340" y="52" text-anchor="middle">LED（長腳靠電阻）</text><text x="240" y="158" text-anchor="middle">GND（短腳回這裡）</text></g></svg>`;return w;}
+function figMotor(two){const w=el('div','figled');const right=two?`<rect x="330" y="150" width="70" height="34" rx="8" fill="#b9bfc4" stroke="#555" stroke-width="2"/><text x="365" y="172" text-anchor="middle" font-size="13" fill="#222">右馬達</text><path d="M246 118H290V167H330M246 134H300V177H330" stroke="#8353b0" stroke-width="3" fill="none"/>`:'';
+w.innerHTML=`<svg viewBox="0 0 420 230" role="img" aria-label="接線圖：主控板的 27、26${two?'、33、32':''} 號腳接馬達驅動模組的 IN 腳，馬達接 OUT 端子"><rect x="8" y="50" width="100" height="120" rx="8" fill="#2f4f8f"/><text x="58" y="112" fill="#fff" font-size="15" text-anchor="middle" font-weight="700">ESP32</text>
+<rect x="150" y="40" width="96" height="140" rx="8" fill="#a8312b"/><text x="198" y="62" fill="#fff" font-size="13" text-anchor="middle" font-weight="700">L298N</text><text x="198" y="170" fill="#ffe9a8" font-size="11" text-anchor="middle">ENA、ENB 跳帽留著</text>
+<path d="M108 80H150" stroke="#3c9a55" stroke-width="3"/><path d="M108 96H150" stroke="#3576bd" stroke-width="3"/>${two?'<path d="M108 112H150" stroke="#8353b0" stroke-width="3"/><path d="M108 128H150" stroke="#1e97a0" stroke-width="3"/>':''}<path d="M108 150H150" stroke="#2b3032" stroke-width="3"/>
+<g font-size="12" fill="#fff"><text x="154" y="84">IN1</text><text x="154" y="100">IN2</text>${two?'<text x="154" y="116">IN3</text><text x="154" y="132">IN4</text>':''}</g>
+<g font-size="12" fill="currentColor"><text x="112" y="76" font-size="11">27</text><text x="112" y="92" font-size="11">26</text>${two?'<text x="112" y="108" font-size="11">33</text><text x="112" y="124" font-size="11">32</text>':''}<text x="112" y="146" font-size="11">GND</text></g>
+<rect x="330" y="56" width="70" height="34" rx="8" fill="#b9bfc4" stroke="#555" stroke-width="2"/><text x="365" y="78" text-anchor="middle" font-size="13" fill="#222">左馬達</text><path d="M246 70H290V73H330M246 86H300V73H330" stroke="#3576bd" stroke-width="3" fill="none"/>${right}
+<text x="290" y="60" font-size="11" fill="currentColor" text-anchor="middle">OUT1、OUT2</text>${two?'<text x="290" y="205" font-size="11" fill="currentColor" text-anchor="middle">OUT3、OUT4</text>':''}</svg>`;return w;}
 const EXP=[
-['e1','LAB01 閃爍',['ESP32 的腳位可以輸出高電壓（HIGH）或低電壓（LOW）。','2 號腳接著主控板上的小燈，HIGH 就亮、LOW 就滅。','delay 的數字決定亮多久、暗多久，單位是毫秒。'],
- ['主控板用傳輸線接電腦，不用其他線。','板上沒有 2 號小燈的：LED 長腳經 220 Ω 接 2 號腳，短腳接 GND。'],
- ()=>CIR.led(),['改成快閃：亮、暗各 0.1 秒。','改成亮 0.2 秒、暗 1 秒。','再接一顆 LED 到 4 號腳，兩顆輪流閃。'],
- ['錄 3 到 5 秒影片，看得到燈在閃。','檔名：閃燈＋班級座號。'],
- ['上傳失敗：傳輸線只能充電，換一條。','連接埠沒出現：裝 CH340 或 CP210x 驅動。','燈不亮：板子可能沒有小燈，看 Serial Monitor 有沒有 ON、OFF。'],wBlink],
-['e2','LAB02 呼吸燈',['PWM：很快地開、關，開的時間占整個週期的比例叫占空比。','占空比越大，平均電壓越高，燈越亮。','頻率 5000 Hz 就是每秒開關 5000 次，眼睛看不出在閃。'],
- ['和 LAB01 相同。'],()=>CIR.pwm(),['把漸亮、漸暗的速度改快、改慢。','最亮只到 50%。','兩顆 LED（2、4 號腳）輪流呼吸，用 for 迴圈。'],
- ['錄 3 到 5 秒影片，看得到漸亮漸暗。','檔名：呼吸燈＋班級座號。'],
- ['ledcAttach 找不到：ESP32 套件太舊，更新到 3.x。','舊教學的 ledcSetup、ledcAttachPin 是 2.x 寫法，3.x 不能用；問 AI 時要說明是 core 3.x。','燈沒有變化：用了 34 到 39 號腳，它們不能輸出。'],wPwm],
-['e3','LAB03 單顆馬達',['馬達驅動模組把小電流的訊號放大，才推得動馬達。','IN1、IN2 兩腳：一腳送 PWM、另一腳 0，馬達就轉；兩腳對調就反轉。','兩腳都 0 或一樣大，馬達煞車。送的 PWM 越大，轉越快。','ENA、ENB 的跳帽不拔。'],
- ['照「接線」頁接好：GND、IN1 到 27、IN2 到 26，馬達接 OUT1、OUT2。','先用電源供應器 7.4 V、限流 1 A。','只看左馬達就好。'],()=>CIR.spin(),
- ['SPEED 改成 120，再改成更小，找出最小還轉得動的數字。','方向相反：對調馬達兩條線，或把 L_DIR 改成 -1。','用手摸馬達軸，比較轉動時和煞車時的差別。'],
- ['錄一段馬達正轉、反轉各一次的影片。','寫下最小能轉的 SPEED。'],
- ['馬達不動：跳帽被拔掉、GND 沒接、電壓太低。','只會往一個方向：IN 線插錯腳位。','抖動不轉：SPEED 太小。','電流頂到限流：先關電，找短路。'],wMotor],
-['e4','LAB04 雙馬達與函式',['把一組動作取一個名字，就是函式。','forward()、turnLeft() 等只管「怎麼轉」，轉多久由 loop 裡的 delay 決定。','轉彎就是左右馬達的方向不同。'],
- ['兩顆馬達都接上：IN1 到 27、IN2 到 26、IN3 到 33、IN4 到 32，GND 共地。','這一步不用電池，電源供應器 7.4 V、限流 1 A。'],()=>CIR.fns(),
- ['把 delay 改成自己的路線：直走 1 秒、右轉 0.5 秒…','新增 turnBack()，原地迴轉。','把速度改成函式的參數：forward(int speed)。'],
- ['錄 1 回合影片：前、右、左、後、停。','程式存成 txt，檔名：前後左右＋班級座號。'],
- ['左右相反：兩顆馬達的線對調，或 turnLeft、turnRight 的內容對調。','直走會偏：兩顆馬達不一樣快，調 SPEED 或在程式裡分開設。','一直轉不停：忘了 stopMotor()。'],wFn],
-['e5','LAB05 手機遙控',['手機和 ESP32 在同一個 Wi-Fi，手機的瀏覽器打開 ESP32 的網頁，按鈕就會送出指令。','方法一：ESP32 連學校 Wi-Fi，用 Serial Monitor 查它的 IP。','方法二：機器人自己開 Wi-Fi（網址 192.168.4.1），不依賴學校網路，是系統預設的遙控程式。'],
- ['ESP32 接電腦，馬達先不用接。','要遙控時，接法和 LAB04 相同。'],()=>CIR.sta(),
- ['先查到 IP，手機輸入網址。','到「控制器（手機）」頁，用機器人自己的 Wi-Fi 遙控。','把機器人的 Wi-Fi 名稱改成自己組的編號。'],
- ['錄影要拍到手機畫面和機器人，包含前後左右停。','檔名：遙控＋班級座號。'],
- ['查不到 IP：Serial Monitor 右下角要選 115200，按板上的 EN 重開機。','手機打不開：不在同一個 Wi-Fi，或學校網路不給裝置互連，改用機器人自己的 Wi-Fi。','手機說「沒有網路」：這是正常的，不用管，繼續用。','Wi-Fi 名稱和密碼只寫在自己的程式裡，不要貼到公開的地方。'],null],
-['e6','LAB06 AI 輔助改程式',['AI 能幫忙改程式，但你要先說清楚：硬體、腳位、想改什麼。','出錯時，把完整的紅字貼回去。','AI 改完你要看得懂，不懂就問它「這幾行在做什麼」。'],
- ['接法不變。'],null,['選一項：速度滑桿、前進亮燈、自己設計遙控畫面。','想做夾爪的，直接做加分頁的夾爪。','讓 AI 只改需要的地方，保留腳位表。'],
- ['上傳程式 txt、錄影。','寫下 AI 改了哪三行，你怎麼確認它是對的。'],
- ['AI 給舊語法（ledcSetup）：告訴它是 core 3.x。','AI 偷偷改了腳位：提示詞裡要寫「不要動這些腳位」。','編譯失敗：整段紅字貼回去，不要只寫「失敗了」。'],wPrompt]
+['e1','LAB01 閃爍',['腳位可以輸出高電壓（HIGH）或低電壓（LOW）。','2 號腳連到主控板上的小燈：HIGH 亮，LOW 滅。','delay() 的數字是等待的時間，單位是毫秒（1000 毫秒＝1 秒）。'],
+ ['只接 USB 線，不用接其他線。','主控板沒有 2 號小燈的話：LED 長腳串 220 Ω 電阻接 2 號腳，短腳接 GND。'],()=>CIR.led(),
+ ['小燈每秒閃一次：亮 0.5 秒、暗 0.5 秒。','序列埠監控窗每次交替印出 ON、OFF。'],
+ ['改成快閃：亮、暗各 0.1 秒。','改成亮 0.2 秒、暗 1 秒。','再接一顆 LED 到 4 號腳（要串 220 Ω 電阻），讓兩顆輪流閃。'],
+ ['上傳失敗：傳輸線只能充電，換一條能傳資料的線。','連接埠沒出現：安裝 CH340 或 CP210x 驅動程式。','燈不亮：板子可能沒有小燈，改看序列埠監控窗有沒有 ON、OFF。'],wBlink,'閃燈'],
+['e2','LAB02 呼吸燈',['PWM 是很快地反覆開、關。開的時間占整個週期的比例，叫占空比。','占空比越大，平均電壓越高，燈就越亮。','頻率 5000 Hz 是每秒開關 5000 次，眼睛看不出在閃。'],
+ ['接法和 LAB01 相同。'],()=>CIR.pwm(),
+ ['小燈慢慢變亮，再慢慢變暗，一直重複。','序列埠監控窗印出 0 到 255 的亮度數字。'],
+ ['把漸亮、漸暗的速度調快、調慢。','讓最亮只到 50%。','兩顆 LED（2、4 號腳）輪流呼吸，用 for 迴圈寫。'],
+ ['找不到 ledcAttach：ESP32 開發板套件太舊，更新到 3.x。','網路上的 ledcSetup、ledcAttachPin 是 2.x 的寫法，3.x 不能用。問 AI 時要說明是 core 3.x。','燈沒有變化：用到 34 到 39 號腳，這幾支只能輸入。'],wPwm,'呼吸燈'],
+['e3','LAB03 單顆馬達',['馬達驅動模組把控制腳的小訊號放大，才推得動馬達。','IN1、IN2 兩支腳：一支送 PWM、另一支維持 0，馬達就轉；兩支對調，轉向就相反。','兩支都是 0 或一樣大，馬達會煞車。PWM 數字越大，轉得越快。','ENA、ENB 的跳帽不要拔。'],
+ ['照「接線」頁接好：GND、IN1 接 27、IN2 接 26，馬達接 OUT1、OUT2。','用電源供應器 7.4 V、限流 1 A。','這個實驗只看左邊那顆馬達。'],()=>CIR.spin(),
+ ['馬達先正轉再反轉，每次轉一下就停。','SPEED 越小轉越慢，太小就不轉。'],
+ ['把 SPEED 改成 120，再改更小，找出最小還轉得動的數字。','方向相反時，對調馬達的兩條線，或把 L_DIR 改成 -1。','把機器人架高固定，量一量停止指令送出後，馬達多久才完全停下來。'],
+ ['馬達不動：跳帽被拔掉、GND 沒接，或電壓太低。','只往同一個方向轉：IN 線插錯腳位。','抖動但不轉：SPEED 太小。','電流頂到限流：先關電，檢查有沒有短路。','開機或上傳程式時，馬達抽動一下：跳帽不拔時的正常現象。機身先架高，先開主控板，再開馬達電池。','電池充飽約 8.4 V，SPEED 不要拉到 255，避免馬達電壓過高。'],wMotor,'馬達'],
+['e4','LAB04 雙馬達與函式',['把一組動作取一個名字，就是函式。','forward()、turnLeft() 這些函式只決定馬達怎麼轉，轉多久由 loop 裡的 delay 決定。','轉彎就是左右兩顆馬達的轉向不同。'],
+ ['兩顆馬達都接上：IN1 接 27、IN2 接 26、IN3 接 33、IN4 接 32，GND 共地。','這一步先不裝電池，用電源供應器 7.4 V、限流 1 A。'],()=>CIR.fns(),
+ ['機器人依序做：前進、右轉、左轉、後退、停止，每個動作之間會先停一下。','表格列出每個函式送給四支腳的數字。'],
+ ['把 delay 改成自己的路線：直走 1 秒、右轉 0.5 秒……','新增 turnBack() 函式，原地迴轉。','把速度改成函式的參數：forward(int speed)。'],
+ ['左右相反：把兩顆馬達的線對調，或對調 turnLeft、turnRight 的內容。','直走會偏：兩顆馬達速度不同，調整各自的 SPEED。','一直轉不停：忘了呼叫 stopMotor()。'],wFn,'前後左右'],
+['e5','LAB05 手機遙控',['手機的瀏覽器打開 ESP32 的網頁，按鈕會把指令送給 ESP32。','做法一：ESP32 連上學校 Wi-Fi，到序列埠監控窗查它的 IP。','做法二：機器人自己開一個 Wi-Fi（網址 192.168.4.1），不依賴學校網路，這是系統預設的遙控程式。'],
+ ['ESP32 接電腦即可，馬達先不接。','要實際遙控時，接法和 LAB04 相同。'],()=>CIR.sta(),
+ ['序列埠監控窗印出 ESP32 的 IP，手機輸入網址後能打開頁面。','改用「控制器（手機）」頁的遙控程式，手機上按前後左右停，機器人會照做。'],
+ ['先查到 IP，再用手機輸入網址。','到「控制器（手機）」頁，用機器人自己的 Wi-Fi 遙控。','把機器人的 Wi-Fi 名稱改成自己組的編號。'],
+ ['查不到 IP：序列埠監控窗右下角要選 115200，並按板上的 EN 鍵重開機。','手機打不開：手機和 ESP32 不在同一個 Wi-Fi，或學校網路不讓裝置互連，改用機器人自己的 Wi-Fi。','手機顯示「沒有網路」：這是正常的，繼續使用即可。','Wi-Fi 名稱和密碼只寫在自己的程式裡，不要貼到公開的地方。'],null,'遙控'],
+['e6','LAB06 AI 輔助改程式',['AI 能幫忙改程式，但要先把硬體、腳位和想改的內容說清楚。','出錯時，把完整的紅字貼回去問。','AI 改完你要看得懂；不懂就問它「這幾行在做什麼」。'],
+ ['接法不變。'],null,
+ ['至少完成一項功能，程式能上傳、機器人照著做。','能說出 AI 改了哪三行，以及怎麼確認它改對了。'],
+ ['選一項：速度滑桿、前進時亮燈、自己設計遙控畫面。','想做夾爪的，直接做「加分：夾爪」那一頁。','請 AI 只改需要的地方，保留腳位表。'],
+ ['AI 給了舊寫法（ledcSetup）：告訴它是 core 3.x。','AI 偷偷改了腳位：提示詞要寫「不要動這些腳位」。','編譯失敗：把整段紅字貼回去，不要只寫「失敗了」。'],wPrompt,'AI改程式']
 ];
 
-const at={};for(const x of EXP)at[x[0]]=0;
-function expArt(x,i){const[id,name,why,wire,prog,task,check,bug,wg]=x,a=art(id);
+/* 一個實驗一頁：左邊是電路圖、即時模擬結果、序列埠輸出；右邊上面是程式，下面用分頁放說明、接線、結果、常見錯誤。
+   改左邊的數字，右邊的程式和結果跟著變。 */
+const TABS=['說明','接線','結果','常見錯誤'];
+function expArt(x,i){const[id,name,why,wire,prog,result,task,bug,wg,fname]=x,a=art(id);
  const lead=el('div','lablead');lead.append(el('h2','',name));
- const S=[
-  sec('原理',ul(why),...(wg&&id!=='e6'?[wg()]:[])),
-  sec('接線',ul(wire)),
-  sec('程式',...(id==='e6'?[wg()]:[]),...(prog?[code(prog())]:[el('p','','用你們組 LAB04 或手機遙控的程式。')]),...(id==='e1'||id==='e2'?[ul(SETUP)]:[]),...(id==='e5'?[(()=>{const b=el('button','','去「控制器（手機）」頁');b.type='button';b.onclick=()=>H.go('prog','ph');return b;})()]:[])),
-  sec('修改任務',ul(task)),
-  sec('驗證',ul(check),(()=>{const l=el('label','okrow'),c=el('input');c.type='checkbox';c.dataset.k=key(i);c.onchange=()=>H.mark(key(i),c.checked);l.append(c,el('span','','我做到了，影片和程式都傳了'));return l;})()),
-  sec('常見錯誤',ul(bug))];
- S.forEach((s,k)=>{s.dataset.s=k;s.hidden=k>0;});a.append(lead,...S);return a;}
+ const qk=el('p','lsub','開始前先做「每堂快速檢查」（軟體、主控板、連接埠、接線，四項各看一眼）。'),qb=el('button','','去快速檢查');qb.type='button';qb.onclick=()=>H.go('basic','quick');qk.append(' ',qb);
+ /* 程式和序列埠先建好，互動圖才能把結果送進來 */
+ const base=prog?prog():'',code1=prog?code(base):el('p','','用你們組 LAB04 或手機遙控的程式。');
+ const mon=el('pre','labmon');mon.setAttribute('aria-label','序列埠監控窗');const lines=[];
+ const log=t=>{lines.push(t);if(lines.length>7)lines.shift();mon.textContent=lines.join('\n');mon.scrollTop=mon.scrollHeight;};
+ CTX={log,code:fn=>{if(prog)code1.textContent=fn(base);}};
+ const left=el('div','labl'),box=el('div','labbox');
+ if(id==='e1'||id==='e2')box.append(figLed());else if(id==='e3')box.append(figMotor(false));else if(id==='e4')box.append(figMotor(true));
+ box.append(wg?wg():el('p','lsub','這個實驗沒有互動圖，直接看右邊的程式和結果。'));
+ const mh=el('div','labmh');mh.append(el('b','','序列埠監控窗'),el('span','lsub','115200 鮑率'));
+ left.append(box,mh,mon);
+ /* 右上：程式 */
+ const cp=el('button','','複製程式');cp.type='button';cp.onclick=async()=>{try{await navigator.clipboard.writeText(code1.textContent);cp.textContent='已複製';}catch{cp.textContent='請選取後按 Ctrl+C';}setTimeout(()=>cp.textContent='複製程式',2000);};
+ const ph=el('div','labph');ph.append(el('h3','','程式'),...(prog?[cp]:[]));
+ const phone=id==='e5'?(()=>{const b=el('button','','去「控制器（手機）」頁');b.type='button';b.onclick=()=>H.go('prog','ph');return b;})():null;
+ const right=el('div','labr');right.append(ph,code1,...(phone?[phone]:[]));
+ /* 右下：分頁 */
+ const bar=el('div','labtabs'),panes=[];bar.setAttribute('role','tablist');
+ const ok=(()=>{const l=el('label','okrow'),c=el('input');c.type='checkbox';c.dataset.k=key(i);c.onchange=()=>H.mark(key(i),c.checked);l.append(c,el('span','','我做到了，程式和影片都交了（學生自評，老師會抽查）'));return l;})();
+ const vid=el('p','lsub',`錄 3 到 5 秒影片，檔名：${fname}＋班級座號。程式存成 txt 一起交。`);
+ const P=[[sec('這個實驗在做什麼',ul(why)),sec('再挑戰',ul(task))],[sec('接線',ul(wire))],[sec('看到什麼才算對',ul(result),vid,ok)],[sec('常見錯誤',ul(bug))]];
+ const show=k=>{[...bar.children].forEach((b,j)=>{b.classList.toggle('on',j===k);b.setAttribute('aria-selected',j===k);});panes.forEach((p,j)=>p.hidden=j!==k);};
+ TABS.forEach((t,k)=>{const b=el('button','labtab',t);b.type='button';b.setAttribute('role','tab');b.onclick=()=>show(k);bar.append(b);const p=el('div','labpane');p.setAttribute('role','tabpanel');p.append(...P[k]);panes.push(p);});
+ show(0);right.append(bar,...panes);
+ const g=el('div','labx');g.append(left,right);a.append(lead,qk,g);return a;}
 
 /* ---------- 成果 ---------- */
 const END=[
@@ -166,13 +223,11 @@ function build(){
 function $(i){return document.getElementById(i);}
 
 const names=a=>a.map(x=>[x[0],x[1]]);
-const api={BASIC:names(BASIC),EXP:names(EXP),END:names(END),KEYS,STEPS,key,
+const api={BASIC:names(BASIC),EXP:names(EXP),END:names(END),KEYS,key,
  bind:h=>Object.assign(H,h),
  /* 重畫打勾：設計檔換了或回到這一頁時呼叫 */
  sync(){for(const c of document.querySelectorAll('#p-exp input[type=checkbox]'))c.checked=H.done().includes(c.dataset.k);},
  all:()=>KEYS.every((k,i)=>H.done().includes(key(i))),
- step:id=>at[id]||0,
- to(id,i){at[id]=i;const a=$('d-'+id);if(!a)return;[...a.querySelectorAll(':scope>section')].forEach(s=>s.hidden=+s.dataset.s!==i);}
 };
 build();
 return api;})();

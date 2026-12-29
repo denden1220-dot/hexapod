@@ -63,9 +63,7 @@ void loop() {
 // 開發板選「ESP32 Dev Module」。手機連上機器人自己的 Wi-Fi，用瀏覽器打開 192.168.4.1
 #include <WiFi.h>
 #include <WebServer.h>
-#include <Ticker.h>
 WebServer web(80);
-Ticker guard;                      // 每 0.1 秒檢查一次要不要停車
 
 const char* NAME = "${name}";       // Wi-Fi 名稱，每組改成自己的編號，避免連錯
 const char* PASS = "12345678";     // Wi-Fi 密碼，每組自己改，至少 8 個英文或數字
@@ -138,8 +136,8 @@ void command() {
   web.send(200, "text/plain", "ok");
 }
 
-// 0.8 秒沒收到指令就停車。用計時器檢查，網頁卡住時也會停
-// 四個腳位都歸零就是煞車，不管 drive() 剛設了什麼方向都會停
+// 0.8 秒沒收到指令就停車。每圈 loop() 都檢查，和 drive() 在同一個流程裡，不會互相打斷
+// 四個腳位都歸零就是煞車
 void stopIfLost() {
   if ((long)(millis() - last) > 800) {
     for (int i = 0; i < 4; i++) ledcWrite(i == 0 ? IN1 : i == 1 ? IN2 : i == 2 ? IN3 : IN4, 0);
@@ -154,11 +152,11 @@ void setup() {
   web.on("/", []() { web.send(200, "text/html; charset=utf-8", PAGE); });
   web.on("/c", command);
   web.begin();
-  guard.attach_ms(100, stopIfLost);
 }
 
 void loop() {
   web.handleClient();
+  stopIfLost();
   delay(2);
 }
 `;
