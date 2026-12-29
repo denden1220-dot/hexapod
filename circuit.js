@@ -228,16 +228,19 @@ const int PWM_FREQ = 5000;    // 每秒開關幾次
 const int PWM_BITS = 8;       // 亮度 0 到 255
 
 void setup() {
+  Serial.begin(115200);
   ledcAttach(LED, PWM_FREQ, PWM_BITS);  // 把這支腳變成 PWM 輸出
 }
 
 void loop() {
   for (int duty = 0; duty <= 255; duty++) {  // 漸亮
     ledcWrite(LED, duty);
+    if (duty % 32 == 0) Serial.println(duty);  // 在序列埠監控窗看亮度
     delay(5);
   }
   for (int duty = 255; duty >= 0; duty--) {  // 漸暗
     ledcWrite(LED, duty);
+    if (duty % 32 == 0) Serial.println(duty);
     delay(5);
   }
 }
@@ -248,13 +251,14 @@ const int IN1 = 27, IN2 = 26;  // 左馬達
 const int IN3 = 33, IN4 = 32;  // 右馬達
 const int PWM_FREQ = 5000, PWM_BITS = 8;  // ENA、ENB 的跳帽插著不拔
 const int SPEED = 180;                    // 0 到 255
+const int L_DIR = 1, R_DIR = 1;           // 和 LAB03、馬達方向一樣：往反方向轉就改成 -1
 
 // 四個腳位各送出多少 PWM：左馬達 a、b，右馬達 c、d
 void setMotors(int a, int b, int c, int d) {
-  ledcWrite(IN1, a);
-  ledcWrite(IN2, b);
-  ledcWrite(IN3, c);
-  ledcWrite(IN4, d);
+  ledcWrite(IN1, L_DIR > 0 ? a : b);
+  ledcWrite(IN2, L_DIR > 0 ? b : a);
+  ledcWrite(IN3, R_DIR > 0 ? c : d);
+  ledcWrite(IN4, R_DIR > 0 ? d : c);
 }
 
 void forward()   { setMotors(SPEED, 0, SPEED, 0); }
@@ -281,6 +285,8 @@ void loop() {
 /* LAB05 連上學校 Wi-Fi，印出 IP。和 2_make_files/test_wifi 相同 */const sta=()=>`// LAB05 連上學校 Wi-Fi，在 Serial Monitor 印出手機要輸入的網址
 // Serial Monitor 右下角選 115200 baud
 #include <WiFi.h>
+#include <WebServer.h>
+WebServer web(80);
 
 const char* SSID = "你的 Wi-Fi 名稱";  // 自己填。不要把真的名稱和密碼放進公開的檔案
 const char* PASS = "你的 Wi-Fi 密碼";
@@ -289,16 +295,28 @@ void setup() {
   Serial.begin(115200);
   WiFi.begin(SSID, PASS);
   Serial.print("連線中");
+  unsigned long start = millis();
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
     Serial.print(".");
+    if (millis() - start > 20000) {  // 20 秒還連不上就停下來
+      Serial.println();
+      Serial.println("連不上：檢查名稱和密碼；ESP32 只能連 2.4 GHz。改好後重新上傳或按 EN 鍵。");
+      WiFi.disconnect(true);
+      return;
+    }
   }
   Serial.println();
   Serial.print("手機瀏覽器輸入 http://");
   Serial.println(WiFi.localIP());
+  web.on("/", []() { web.send(200, "text/html; charset=utf-8", "<meta name='viewport' content='width=device-width'><h1>手機連到主控板了</h1>"); });
+  web.begin();
 }
 
-void loop() {}
+void loop() {
+  web.handleClient();
+  delay(2);
+}
 `;
 /* 夾爪（選做加分）：servo 接 13 號腳。和 2_make_files/test_servo 相同 */const servo=()=>`// 加分：夾爪 servo 測試。訊號線接 13 號腳，開機後轉到 0、90、180 度各停 1 秒
 // servo 的電要另外接 5 V（降壓模組），不能接主控板的 3V3；GND 要和主控板共地
@@ -338,8 +356,8 @@ const steps=b=>[
 ['接電源供應器',`第一次通電先不用電池。電源供應器可以限制電流，線接錯時會自動壓低，板子比較不會燒掉。`,['輸出先關著。電壓調 7.4 V，限流調 1 A','紅線到 12V 端子','黑線到 GND 端子，和主控板的黑線鎖在一起','端子鎖緊，兩條線不能互相碰到'],'ps'],
 ['上傳馬達測試程式','主控板只有一個 USB 孔，測試時由電腦供電，走路時接電池板。',['電源供應器的輸出關著','插上電腦的 USB 線，主控板的燈會亮','複製下面的馬達測試程式，照「電腦」的方法上傳','USB 線先不要拔'],8],
 ['開電源，看馬達轉',`馬達測試程式會讓左馬達往前、往後，再換右馬達。正常時電流只有零點幾安培。`,['按下電源供應器的輸出，同時看電流','電流一下子頂到 1 A，馬上關掉，找接錯或碰在一起的線','看左、右馬達有沒有照順序轉','方向相反，到「馬達方向」頁修正'],'spin'],
-['換成遙控程式和馬達電池','兩顆馬達都往前轉，才換成遙控程式和電池。正負極接反會燒掉馬達驅動模組，鎖緊前再看一次。',['關掉電源供應器，把「控制器（手機）」頁的遙控程式傳進主控板','方向是改程式修好的，遙控程式的 L_DIR、R_DIR 也要改成一樣','拆下電源供應器的紅、黑兩條線','電池盒的紅線到 12V，黑線到 GND','開關關著，最後才裝電池。先看盒子裡的 ＋、－ 記號，裝反會短路'],7],
-['開電池，用手機連線','把機器人架高，讓腳懸空，再打開開關。先開主控板，再開馬達，馬達才不會亂動。有些電池板用電太少會自動關掉，主控板的燈熄了就再按一次開關。',['拔掉電腦的 USB，短 USB 線接電池板和主控板','先開電池板，主控板的燈要亮','再開馬達電池，馬達驅動模組的燈要亮','手機連上自己的機器人名稱','按前進（F），兩側都往前轉，才放到桌上'],9]];
+['換成遙控程式和馬達電池','兩顆馬達都往前轉，才換成遙控程式和電池。正負極接反會燒掉馬達驅動模組，鎖緊前再看一次。',['關掉電源供應器，把「手機連線」頁的遙控程式傳進主控板','方向是改程式修好的，遙控程式的 L_DIR、R_DIR 也要改成一樣','拆下電源供應器的紅、黑兩條線','電池盒的紅線到 12V，黑線到 GND','開關關著，最後才裝電池。先看盒子裡的 ＋、－ 記號，裝反會短路'],7],
+['開電池，用手機連線','把機器人架高，讓腳懸空，再打開開關。先開主控板，再開馬達，馬達才不會亂動。有些電池板用電太少會自動關掉，主控板的燈熄了就再按一次開關。',['拔掉電腦的 USB，短 USB 線接電池板和主控板','先開電池板，主控板的燈要亮；沒亮就把 USB 拔掉再插一次','再開馬達電池，馬達驅動模組的燈要亮','手機連上自己的機器人名稱','按前進（F），兩側都往前轉，才放到桌上'],9]];
 /* 故障題：s 看到的現象，a 原因，why 怎麼修 */
 const BUGS=[
 {id:'swap',s:'按「前進」，機器人在原地左轉。按「左轉」，反而往前走。',a:'左馬達的兩條線接反了',why:'左馬達轉的方向永遠和程式相反。把 OUT1、OUT2 的兩條線對調，不用改程式。'},
