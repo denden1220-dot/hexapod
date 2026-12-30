@@ -26,6 +26,17 @@ void drive(int left, int right) {
   ledcWrite(IN4, right < 0 ? SPEED : 0);
 }
 
+// 手機 App 按一次只傳一個字，所以每個動作都有時間上限，到了就自己停。要繼續走就再按一次
+unsigned long since = 0, limit = 0;
+void go(int left, int right, unsigned long ms) {
+  drive(left, right);
+  since = millis();
+  limit = ms;
+}
+void stopIfTooLong() {
+  if (limit > 0 && millis() - since > limit) go(0, 0, 0);
+}
+
 // 校正左右腳：只轉一點點就停
 void nudge(int left, int right) {
   drive(left, right);
@@ -47,15 +58,16 @@ void loop() {
   } else if (BT.available()) {
     char c = BT.read();
     switch (c) {
-      case 'F': drive(1, 1);   break;  // 前進
-      case 'B': drive(-1, -1); break;  // 後退
-      case 'L': drive(-1, 1);  break;  // 左轉
-      case 'R': drive(1, -1);  break;  // 右轉
-      case 'S': drive(0, 0);   break;  // 停止
+      case 'F': go(1, 1, 15000);   break;  // 前進，最多 15 秒
+      case 'B': go(-1, -1, 15000); break;  // 後退，最多 15 秒
+      case 'L': go(-1, 1, 8000);   break;  // 左轉，最多 8 秒
+      case 'R': go(1, -1, 8000);   break;  // 右轉，最多 8 秒
+      case 'S': go(0, 0, 0);       break;  // 停止
       case '1': nudge(1, 0);   break;  // 左邊轉一點
       case '2': nudge(0, 1);   break;  // 右邊轉一點
     }
   }
+  stopIfTooLong();
   delay(5);
 }
 `;
@@ -245,8 +257,49 @@ void loop() {
   }
 }
 `;
+/* LAB03 單顆馬達：只控制左馬達。和 2_make_files/test_motor_one 相同 */const one=()=>`// LAB03 單顆馬達：只控制左馬達的方向和速度。右馬達接著也不會轉
+// 開機後停 3 秒，再前進 2 秒、停 1 秒、後退 2 秒、停 1 秒，一直重複。序列埠監控窗選 115200
+const int IN1 = 27, IN2 = 26;  // 左馬達
+const int IN3 = 33, IN4 = 32;  // 右馬達，這個實驗固定不動
+const int PWM_FREQ = 5000, PWM_BITS = 8;  // ENA、ENB 的跳帽插著不拔，速度由 IN 腳的 PWM 控制
+const int SPEED = 180;             // 0 到 255
+const int L_DIR = 1;               // 往反方向轉，就改成 -1
+
+// dir：1 前進，-1 後退，0 停止
+void leftMotor(const char* say, int dir) {
+  dir *= L_DIR;
+  int a = dir > 0 ? SPEED : 0;  // IN1 要送多少
+  int b = dir < 0 ? SPEED : 0;  // IN2 要送多少
+  ledcWrite(IN1, a);
+  ledcWrite(IN2, b);
+  Serial.printf("%s IN1=%d IN2=%d\\n", say, a, b);
+}
+
+void setup() {
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+  digitalWrite(IN3, LOW);   // 右馬達兩支腳都是 0，不會轉
+  digitalWrite(IN4, LOW);
+  ledcAttach(IN1, PWM_FREQ, PWM_BITS);  // 需要 ESP32 Arduino core 3.x
+  ledcAttach(IN2, PWM_FREQ, PWM_BITS);
+  Serial.begin(115200);
+  leftMotor("STOP", 0);
+  delay(3000);
+}
+
+void loop() {
+  leftMotor("FORWARD", 1);
+  delay(2000);
+  leftMotor("STOP", 0);
+  delay(1000);
+  leftMotor("BACK", -1);
+  delay(2000);
+  leftMotor("STOP", 0);
+  delay(1000);
+}
+`;
 /* LAB04 兩顆馬達：動作寫成函式，delay 放在主程式。和 2_make_files/test_functions 相同 */const fns=()=>`// LAB04 兩顆馬達：把動作寫成函式，delay 放在 loop
-// 開機後等 3 秒，照順序走一回合，一直重複。不用手機
+// 開機後等 3 秒，照順序走一回合，一直重複。不用手機。序列埠監控窗選 115200，看現在做哪個動作
 const int IN1 = 27, IN2 = 26;  // 左馬達
 const int IN3 = 33, IN4 = 32;  // 右馬達
 const int PWM_FREQ = 5000, PWM_BITS = 8;  // ENA、ENB 的跳帽插著不拔
@@ -261,15 +314,16 @@ void setMotors(int a, int b, int c, int d) {
   ledcWrite(IN4, R_DIR > 0 ? d : c);
 }
 
-void forward()   { setMotors(SPEED, 0, SPEED, 0); }
-void backward()  { setMotors(0, SPEED, 0, SPEED); }
-void turnLeft()  { setMotors(0, SPEED, SPEED, 0); }
-void turnRight() { setMotors(SPEED, 0, 0, SPEED); }
-void stopMotor() { setMotors(0, 0, 0, 0); }
+void forward()   { Serial.println("FORWARD");  setMotors(SPEED, 0, SPEED, 0); }
+void backward()  { Serial.println("BACKWARD"); setMotors(0, SPEED, 0, SPEED); }
+void turnLeft()  { Serial.println("LEFT");     setMotors(0, SPEED, SPEED, 0); }
+void turnRight() { Serial.println("RIGHT");    setMotors(SPEED, 0, 0, SPEED); }
+void stopMotor() { Serial.println("STOP");     setMotors(0, 0, 0, 0); }
 
 void setup() {
   int pins[] = {IN1, IN2, IN3, IN4};
   for (int i = 0; i < 4; i++) ledcAttach(pins[i], PWM_FREQ, PWM_BITS);
+  Serial.begin(115200);
   stopMotor();
   delay(3000);
 }
@@ -318,10 +372,10 @@ void loop() {
   delay(2);
 }
 `;
-/* 夾爪（選做加分）：servo 接 13 號腳。和 2_make_files/test_servo 相同 */const servo=()=>`// 加分：夾爪 servo 測試。訊號線接 13 號腳，開機後轉到 0、90、180 度各停 1 秒
-// servo 的電要另外接 5 V（降壓模組），不能接主控板的 3V3；GND 要和主控板共地
+/* 夾爪（選做加分）：伺服馬達接 13 號腳。和 2_make_files/test_servo 相同 */const servo=()=>`// 加分：夾爪的伺服馬達測試。訊號線接 13 號腳，開機後轉到 0、90、180 度各停 1 秒
+// 伺服馬達的電要另外接 5 V（降壓模組），不能接主控板的 3V3；GND 要和主控板共地
 const int SERVO = 13;
-const int SERVO_FREQ = 50, SERVO_BITS = 16;  // servo 每 20 毫秒收一次脈衝
+const int SERVO_FREQ = 50, SERVO_BITS = 16;  // 伺服馬達每 20 毫秒收一次脈衝
 
 // 角度 0 到 180 度，換成 0.5 到 2.4 毫秒的脈衝
 void servoAngle(int deg) {
@@ -344,20 +398,33 @@ void loop() {
   delay(1000);
 }
 `;
-const LINES=code().split('\n'),at=s=>LINES.findIndex(l=>l.trim().startsWith(s));
+/* 這一組自己的設定：方向與速度設一次，之後每支馬達程式都帶入。只留在這次開著的網頁，不存進設計檔 */
+const own={l:1,r:1,speed:180},mine=t=>t.replace(/(const int L_DIR = )1(, R_DIR = )1;/,(m,a,b)=>a+own.l+b+own.r+';').replace(/(const int L_DIR = )1;/,(m,a)=>a+own.l+';').replace(/((?:const int SPEED|int speed) = )180;/,(m,a)=>a+own.speed+';').replace(/(<span id="n">)180(<\/span>.*value=")180"/,(m,a,b)=>a+own.speed+b+own.speed+'"');
+/* 開機、關機的順序：每一頁都用這一份 */const POWER={on:['機器人架高，腳懸空；還沒裝機身就把馬達固定在桌上。','開主控板的電（電腦 USB 或電池板），燈要亮。','手機連線，畫面顯示已連線。','最後才開馬達電源。'],off:['手機按「停止」。','先關馬達電源。','再關主控板的電。'],stop:'緊急時按「停止」；沒有反應，就直接關馬達電源。'};
+/* 每一階段領什麼：[圖庫代號, 名稱, 數量, 備註]。領料清單、手冊、試算表都照這一份 */const NEED={led:[['esp','主控板',1],['usb','USB 傳輸線（能傳資料）',1],['bb','麵包板',1],['led','LED',2],['res','電阻 220 Ω',2],['dupM','杜邦線 公對母',4]],motor:[['esp','主控板',1],['usb','USB 傳輸線（能傳資料）',1],['drv','馬達驅動模組',1],['motor','TT 減速馬達',2],['dupF','杜邦線 母對母',WIRES.length],['psu','電源供應器（借用）',1],['','標籤紙',1]]};
+/* 問 AI 的提示詞：LAB06 和加分頁共用 */const ask=(want='（寫你要的功能）',pin='')=>`我用 ESP32 Dev Module（WROOM-32）、Arduino IDE 和 esp32 套件 3.3 版，用 L298N 控制兩顆 TT 馬達。
+接線：左馬達 IN1=GPIO27、IN2=GPIO26，右馬達 IN3=GPIO33、IN4=GPIO32。ENA、ENB 的跳帽不拔，速度用 ledcAttach／ledcWrite 在 IN 腳上送 PWM。
+GPIO13 留給夾爪的伺服馬達，GPIO18、19 給 LED 和蜂鳴器，請不要動這些腳位。
+我想做的功能：${want}${pin}
+請只改需要改的地方，保留原本的腳位、停止指令，以及斷線就停車的部分。
+請列出改了哪幾行，並用高中生看得懂的話說明每一行的作用。
+如果編譯出錯，我會把完整的紅字貼回來給你。
+下面是我們組現在的程式：
+（把程式貼在這裡）`;
+const LINES=code().split('\n'),WEB=wifi().split('\n'),at=(s,L=LINES)=>L.findIndex(l=>l.trim().startsWith(s));
 /* 接線步驟：[標題, 為什麼, 一行一件事, 手冊用的代號]。沒寫代號就是第幾步，3D 零件依 at 逐一出現 */
 const steps=b=>[
-['放好五種零件',`先關掉兩個電池的開關、拔掉 USB，再開始接線。畫面是從機器人後方往前看，左馬達在左邊，右馬達在右邊。馬達先平放在桌上，軸朝上，不用做支架。`,['主控板，30 腳','馬達驅動模組','TT 減速馬達 2 顆',`${b.name}，給馬達用`,'18650 單節電池板，給主控板用']],
+['放好五種零件',`先關掉兩個電池的開關、拔掉 USB，再開始接線。畫面是從機器人後方往前看，左馬達在左邊，右馬達在右邊。馬達先平放在桌上，軸朝上，不用做支架。`,['主控板，30 腳位','馬達驅動模組','TT 減速馬達 2 顆',`${b.name}，給馬達用`,'18650 單節電池板，給主控板用']],
 ['跳帽都留著','馬達驅動模組的 ENA、ENB 出廠時插著跳帽，兩邊的馬達就一直啟用。這次不拔，只接 4 條控制線，速度用程式在 IN 腳上調。',['ENA、ENB 的跳帽留著，一個都不要拔','「5V 致能」的跳帽也留著，馬達驅動模組自己的晶片靠它供電','ENA、ENB 的針不用接線，主控板的 13 號腳留給夾爪']],
 ['接兩顆馬達','每顆馬達兩條線，鎖進同一側的藍色端子。方向相反不用擔心，後面有一頁專門測。',['人站在機器人後面、面向前方，左手邊就是左馬達','左馬達接 OUT1、OUT2','右馬達接 OUT3、OUT4','鎖好後輕拉，不能鬆脫']],
 ['接共地','兩塊板子各用各的電池，GND 還是一定要相接，控制訊號才有共同的 0 伏特。分開供電是因為馬達一啟動，電壓會突然往下掉，共用電池時主控板可能重新開機。',['馬達驅動模組的 GND 到主控板的 GND，黑線','馬達驅動模組的 5V 端子空著，不要接到主控板']],
 ['接左馬達的控制線','IN1、IN2 決定左馬達往哪邊轉，程式在哪一腳送出 PWM，馬達就往那個方向轉，送得多就轉得快。',['IN1 到 27，綠線','IN2 到 26，藍線']],
 ['接右馬達的控制線','和左邊相同的兩條線。四條控制線加一條共地線，一共五條。',['IN3 到 33，紫線','IN4 到 32，青線']],
 ['接電源供應器',`第一次通電先不用電池。電源供應器可以限制電流，線接錯時會自動壓低，板子比較不會燒掉。`,['輸出先關著。電壓調 7.4 V，限流調 1 A','紅線到 12V 端子','黑線到 GND 端子，和主控板的黑線鎖在一起','端子鎖緊，兩條線不能互相碰到'],'ps'],
-['上傳馬達測試程式','主控板只有一個 USB 孔，測試時由電腦供電，走路時接電池板。',['電源供應器的輸出關著','插上電腦的 USB 線，主控板的燈會亮','複製下面的馬達測試程式，照「電腦」的方法上傳','USB 線先不要拔'],8],
-['開電源，看馬達轉',`馬達測試程式會讓左馬達往前、往後，再換右馬達。正常時電流只有零點幾安培。`,['按下電源供應器的輸出，同時看電流','電流一下子頂到 1 A，馬上關掉，找接錯或碰在一起的線','看左、右馬達有沒有照順序轉','方向相反，到「馬達方向」頁修正'],'spin'],
+['上傳馬達測試程式','主控板只有一個 USB 孔，測試時由電腦供電，走路時接電池板。',['電源供應器的輸出關著','插上電腦的 USB 線，主控板的燈會亮','複製下面的馬達測試程式，照「安裝與設定」的方法上傳','USB 線先不要拔'],8],
+['開電源，看馬達轉',`馬達測試程式會讓左馬達往前、往後，再換右馬達。正常時電流只有零點幾安培。`,['按下電源供應器的輸出，同時看電流','電流一下子頂到 1 A，馬上關掉，找接錯或碰在一起的線','看左、右馬達有沒有照順序轉','方向相反，到「馬達方向檢查」頁修正'],'spin'],
 ['換成遙控程式和馬達電池','兩顆馬達都往前轉，才換成遙控程式和電池。正負極接反會燒掉馬達驅動模組，鎖緊前再看一次。',['關掉電源供應器，把「手機連線」頁的遙控程式傳進主控板','方向是改程式修好的，遙控程式的 L_DIR、R_DIR 也要改成一樣','拆下電源供應器的紅、黑兩條線','電池盒的紅線到 12V，黑線到 GND','開關關著，最後才裝電池。先看盒子裡的 ＋、－ 記號，裝反會短路'],7],
-['開電池，用手機連線','把機器人架高，讓腳懸空，再打開開關。先開主控板，再開馬達，馬達才不會亂動。有些電池板用電太少會自動關掉，主控板的燈熄了就再按一次開關。',['拔掉電腦的 USB，短 USB 線接電池板和主控板','先開電池板，主控板的燈要亮；沒亮就把 USB 拔掉再插一次','再開馬達電池，馬達驅動模組的燈要亮','手機連上自己的機器人名稱','按前進（F），兩側都往前轉，才放到桌上'],9]];
+['開電池，用手機連線','把機器人架高，讓腳懸空，再打開開關。順序是主控板、手機連線、馬達電源；關機時反過來。這樣馬達通電時，主控板已經在控制，不會亂轉。有些電池板用電太少會自動關掉，主控板的燈熄了就再按一次開關。',['拔掉電腦的 USB，短 USB 線接電池板和主控板','先開電池板，主控板的燈要亮；沒亮就把 USB 拔掉再插一次','手機連上自己的機器人名稱，畫面顯示已連線','最後開馬達電池，馬達驅動模組的燈要亮','按前進（F），兩側都往前轉，才放到桌上'],9]];
 /* 故障題：s 看到的現象，a 原因，why 怎麼修 */
 const BUGS=[
 {id:'swap',s:'按「前進」，機器人在原地左轉。按「左轉」，反而往前走。',a:'左馬達的兩條線接反了',why:'左馬達轉的方向永遠和程式相反。把 OUT1、OUT2 的兩條線對調，不用改程式。'},
@@ -367,19 +434,19 @@ const BUGS=[
 {id:'pin',s:'按「前進」，左馬達不動。按「後退」，兩顆馬達都正常。',a:'IN1 的線插錯腳位',why:'綠線插在 14，程式控制的是 27。IN1 一直沒有訊號，左馬達就只能後退。把綠線改插 27。'},
 {id:'low',s:'手機一直連得上，方向也都對，但兩側都轉得很慢，放到地上就走不動。',a:'馬達電池快沒電了',why:'主控板有自己的電池，所以不會斷線。馬達用的是另一個電池，換上兩顆充飽的 18650。'},
 {id:'off',s:'馬達驅動模組的燈亮了，主控板的燈不亮，手機找不到機器人。',a:'主控板的電池板沒有打開',why:'兩個電池要分別打開。按電池板的開關，看到主控板的燈亮，手機才找得到。'},
-{id:'lost',s:'遙控都正常。但手機一斷線，機器人就一直往前走，停不下來。',a:'程式少了「斷線就停車」那一行',why:'接線沒有問題。loop 裡要有 if (!BT.hasClient())，斷線時才會停。'}];
+{id:'lost',s:'遙控都正常。但手機一斷線，機器人就一直往前走，停不下來。',a:'程式少了「斷線就停車」那一行',why:'接線沒有問題。手機網頁版的 loop 裡要有 stopIfLost()，藍牙版要有 if (!BT.hasClient())，斷線時才會停。'}];
 /* 一個指令送進來，每個腳位與馬達會怎樣。link：手機是否連線 */
-function run(cmd,{speed=180,bug='',link=true,weak=false}={}){
+function run(cmd,{speed=180,bug='',link=true,weak=false,web=false}={}){
 if(!link&&bug!=='lost')cmd='S';
 const[,l,r]=CMD[cmd],low=weak||bug==='low',esp=bug!=='off';
 const on=esp,pin={IN1:on&&l>0?speed:0,IN2:on&&l<0?speed:0,IN3:on&&r>0?speed:0,IN4:on&&r<0?speed:0};
 // 馬達驅動模組端子實際收到的訊號
 const a=bug==='pin'?0:pin.IN1,ea=bug==='jump'?0:1;let L=(a-pin.IN2)*ea,R=pin.IN3-pin.IN4;
 /* 沒有共地時訊號進不去；電池快沒電時轉得很慢 */const g=bug==='gnd'?0:low?.35:1;L*=g;R*=g;if(bug==='swap')L=-L;if(bug==='cross')[L,R]=[R,L];L=L||0;R=R||0;
-const lines=!on?[]:!link&&bug!=='lost'?[at('if (!BT.hasClient'),...drv()]:[at(`case '${cmd}'`),...drv()];
+const L0=web?WEB:LINES,lines=!on?[]:!link&&bug!=='lost'?web?[at('if ((long)',L0),at('for (int i = 0; i < 4; i++) ledcWrite',L0),at('stopIfLost();',L0)]:[at('if (!BT.hasClient'),...drv(L0)]:[at(`case '${cmd}'`,L0),...drv(L0)];
 return{cmd,esp,low,pin,L,R,lines,move:move(L,R)};}
-const drv=()=>{const i=at('ledcWrite(IN1');return[0,1,2,3].map(k=>i+k);};
+const drv=L=>{const i=at('ledcWrite(IN1, left',L);return[0,1,2,3].map(k=>i+k);};
 function move(L,R){if(!L&&!R)return'不動';const s=Math.sign;if(L&&R){if(s(L)!==s(R))return L<0?'原地左轉':'原地右轉';const d=Math.abs(L)-Math.abs(R),w=L>0?'前進':'後退';return Math.abs(d)<8?w:w+(d>0?'，往右偏':'，往左偏');}
 return L?(L>0?'只有左側動，往右轉':'只有左側後退'):(R>0?'只有右側動，往左轉':'只有右側後退');}
-return{WIRES,PIN,CMD,code,wifi,steps,BUGS,led,spin,pwm,fns,sta,servo,run,move};})();
+return{WIRES,PIN,CMD,POWER,NEED,ask,code,wifi,steps,BUGS,led,spin,one,pwm,fns,sta,servo,own,mine,run,move};})();
 if(typeof module!=='undefined')module.exports=CIR;

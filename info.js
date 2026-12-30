@@ -49,15 +49,17 @@ add('velcro','材料','魔鬼氈',[],'綁電池，撕開就能拿走。','寬 20
 add('foam','材料','泡棉膠',['泡棉雙面膠'],'有厚度的雙面膠，先把馬達貼到定位。','寬 12 mm','','fixes');
 add('jumper','材料','跳帽',[],'小塑膠帽，套住兩根針就等於把它們接通。','','這次不拔。誤拔了要插回去，不然那一邊的馬達不會轉。','drv');
 add('reed','材料','磁簧開關',[],'磁鐵靠近就會接通。裝在側板上，曲柄每轉一圈感應一次。','2 個，另配 2 顆小磁鐵。選用','玻璃管很脆，彎腳時用鉗子夾住根部。');
-add('ruler','材料','校正尺',[],'一支有兩個孔的寬棒。兩個孔的距離等於軸距減曲柄長度，用來把左右曲柄對到剛好相反。','「裁切」頁標「尺」的那支','從孔看進去，兩支螺絲的尾端都要在孔的中間。');
+add('ruler','材料','校正尺',[],'一支有兩個孔的寬棒。兩個孔的距離等於軸距減曲柄長度，用來把左右曲柄對到剛好相反。','「尺寸與加工準備」標「尺」的那支','從孔看進去，兩支螺絲的尾端都要在孔的中間。');
 add('hw','材料','螺絲五金',['五金包'],'會轉的接點都靠它：螺絲當轉軸，墊片減少摩擦，螺帽鎖住。','M3 螺絲、防鬆螺帽、一般螺帽、墊片、隔離柱','會轉的地方鎖到底再退回，推一下會擺就對了。');
 add('fixes','材料','束帶和膠帶',[],'束帶綁馬達，魔鬼氈綁電池，泡棉膠定位，絕緣膠帶包線頭。','束帶 2.5 × 100 mm，魔鬼氈寬 20 mm','');
 add('cell','電路材料','18650 充電電池',['18650'],'充電電池，全機共 3 顆：兩顆給馬達，一顆給主控板。','每顆 3.7 V，直徑 18 mm、長 65 mm','只能由老師充電、發放。外皮破、鼓起、發燙就停用。');
-add('dupF','電路材料','杜邦線 母對母',['杜邦線'],'兩端都是插孔，套在排針上。接馬達驅動模組和主控板。','20 cm，用 7 條','插到底，輕拉不會掉。');
-add('dupM','電路材料','杜邦線 公對母',[],'一端是針，插進麵包板。LAB01、02 和加分功能用。','20 cm，用 5 條','');
+add('dupF','電路材料','杜邦線 母對母',['杜邦線'],'兩端都是插孔，套在排針上。接馬達驅動模組和主控板。','20 cm，用 5 條','插到底，輕拉不會掉。');
+add('dupM','電路材料','杜邦線 公對母',[],'一端是針，插進麵包板。LAB01、02 和加分功能用。','20 cm，用 4 條','');
 add('led','電路材料','LED 燈',['LED'],'通電就發光。長腳接正、短腳接負。LAB01、02 和加分功能用。','5 mm','一定要串電阻。');
 add('res','電路材料','電阻 220 Ω',['220 Ω 電阻'],'限制電流，LED 才不會燒掉。LAB01、02 和加分功能用。','色環：紅、紅、棕、金','不分方向。');
 add('buzz','電路材料','蜂鳴器',['蜂鳴器模組'],'送電就會叫。加分功能用。','3.3 V 有源蜂鳴器模組，三支腳','看板子上印的字接線。');
+add('servo','電路材料','伺服馬達',['SG90'],'可以轉到指定的角度並停住。加分的夾爪使用。','5 V，轉動範圍約 0 到 180 度','電源要接降壓模組，不能接主控板的 3V3。');
+add('buck','電路材料','降壓模組（固定 5 V）',['降壓模組'],'把馬達電池約 7.4 V 的電壓降成 5 V，供電給伺服馬達。','輸入 7 V 以上，輸出固定 5 V、3 A','接伺服馬達之前，先用電表量輸出。不是約 5 V 就不要接，換一顆。');
 add('usb','控制材料','USB 傳輸線',['USB 線'],'把程式從電腦傳進主控板。','頭型看你的主控板','要能傳資料，有些線只能充電。');
 add('phone','控制材料','控制器（手機）',[],'當遙控器，用藍牙或 Wi-Fi 把指令傳給主控板。','Android 或 iPhone','iPhone 用「手機網頁」遙控。');
 /* 認識連桿、仿生機構用到的名詞。這些字到處都有，所以不自動加連結，只有特別標出來的才能點 */
@@ -86,8 +88,8 @@ const WORDS=[...Object.values(A).flatMap(q=>[q.n,...q.alt].map(w=>[w,q.id]))].fi
 /* 同一塊文字裡，每個名詞只連結第一次 */
 function link(root){const seen=new Set([...root.querySelectorAll('.term')].map(b=>b.dataset.info));const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('button,a,h1,h2,h3,h4,svg,label,summary,pre,textarea,[data-nolink]')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}),L=[];while(w.nextNode())L.push(w.currentNode);
 for(const n of L){const t=n.nodeValue;let i=0,f=null;for(const m of t.matchAll(RE)){const id=ID[m[0]];if(seen.has(id))continue;seen.add(id);f=f||document.createDocumentFragment();const b=document.createElement('button');b.type='button';b.className='term';b.dataset.info=id;b.textContent=m[0];f.append(t.slice(i,m.index),b);i=m.index+m[0].length;}if(f){f.append(t.slice(i));n.replaceWith(f);}}}
-/* 材料、工具圖庫的分組 */
-const MAT=[['結構',['stickA','stickB','glueW','glueH']],['機構',['motor','crank','hw','fixes']],['電路',['cell','bat','b2','drv','usbS','dupF']],['控制',['esp','usb','phone']],['加分',['bb','dupM','led','res','buzz']]],TOOL=[['裁切',['goggle','saw','scis','knife','fret']],['量測、磨平、鑽孔',['caliper','sand','drill']],['黏合、組裝',['clip','gun','wrench','driver']],['電路',['psu','meter','strip','iron']]];
+/* 材料、工具圖庫的分組：每一列的格數相加不超過 8 */
+const MAT=[['結構',['stickA','stickB','glueW','glueH']],['機構',['motor','crank','hw','fixes']],['電路',['cell','bat','b2','drv','dupF']],['選做',['buzz','servo','buck']],['控制',['esp','usb','usbS','phone']],['控制實驗',['bb','led','res','dupM']]],TOOL=[['裁切',['goggle','saw','scis','knife','fret']],['量測、磨平、鑽孔',['caliper','sand','drill']],['黏合、組裝',['clip','gun','wrench','driver']],['電路',['psu','meter','strip','iron']]];
 /* 哪個東西對應哪一份操作步驟（index.html 的 #ops） */
 const OPS={saw:'saw',scis:'cut',knife:'cut',sand:'sand',fret:'fret',clip:'glue',glueW:'glue',drill:'drill',gun:'gun',glueH:'gun',wrench:'screw',hw:'screw',strip:'strip',iron:'iron',driver:'wire',bat:'wire',b2:'wire',cell:'wire',drv:'wire'};
 /* 圖庫裡點開才看到的詳細內容：[小標題, 一行一件事] */
@@ -113,6 +115,8 @@ phone:[['準備',['手機網頁：Android、iPhone 都行，不用裝 App','藍�
 psu:[['怎麼設',['輸出關著，先調電壓，再調限流','紅線接正，黑線接負，接好才開輸出']],['電壓怎麼選',['直接接馬達：5 V，不超過馬達額定（TT 馬達常見 3 到 6 V）','經過馬達驅動模組：7.4 V，驅動模組會吃掉約 2 V，馬達實際分到約 5 V','電池充飽約 8.4 V，降到 6.4 V 左右就要換']],['看電流',['正常只有零點幾安培','頂到限流，就是短路或腳卡住，馬上關輸出']],['常見錯誤',['開著輸出接線，兩條線碰在一起','和電池同時接，電會倒灌，只能接一種']]],
 bb:[['孔怎麼通',['直的 5 個孔是通的','中間的溝把兩邊隔開']],['用在哪',['LAB01、02 接 LED；加分的燈、蜂鳴器也用']]],
 dupM:[['怎麼用',['公頭插麵包板，母頭套主控板的針']],['和母對母比',['一端有針、一端是孔，不要拿錯']]],
+servo:[['怎麼接',['紅線、棕線接降壓模組的 OUT＋、OUT－','訊號線（橘或黃）接主控板 13 號腳','GND 要和主控板接在一起']],['常見錯誤',['轉到兩端嗡嗡叫：角度已經到底，把範圍改小']]],
+buck:[['怎麼用',['輸入接馬達電池，先不要接伺服馬達','通電後用電表量 OUT＋ 和 OUT－，確認約 5 V','關掉電源，再接伺服馬達']],['挑選',['選固定輸出 5 V 的，不需要調整旋鈕']]],
 led:[['怎麼接',['長腳接電阻，LAB01、02 再到 2 腳，加分到 18 腳','短腳接 GND']],['不亮時',['先把兩支腳對調再試一次']]],
 res:[['怎麼認',['色環紅、紅、棕、金就是 220 Ω','不確定就用電表量']],['為什麼要有',['少了它，LED 電流太大會燒掉']]],
 buzz:[['怎麼接',['VCC 接 3V3，GND 接 GND，訊號接 19']],['挑選',['選「有源」，送電就會叫']]],
@@ -130,6 +134,6 @@ wrench:[['怎麼用',['六角扳手頂住螺絲頭不動','開口扳手轉螺帽
 driver:[['用在哪',['馬達驅動模組的藍色端子','曲柄軸心的小螺絲']],['常見錯誤',['起子太大，會把螺絲頭磨平']]],
 strip:[['怎麼用',['選對孔徑，剝 6 mm','剝好後把銅線擰成一股']],['常見錯誤',['孔徑太小會剪斷銅線']]],
 iron:[['怎麼用',['先熱接點，再送焊錫','亮亮的、像小山，就是焊好了']],['用在哪',['馬達尾端的線斷掉時']]],
-meter:[['量電池',['轉到直流 20 V，紅接 ＋、黑接 －','馬達電池充飽約 8.4 V，單節約 4.2 V']],['量通不通',['轉到蜂鳴檔，關掉電源再量','會叫就是接通']]]};
+meter:[['量電池',['轉到直流 20 V，紅接 ＋、黑接 －','馬達電池充飽約 8.4 V，單節約 4.2 V']],['量線有沒有斷',['轉到蜂鳴檔，關掉電源再量','會叫就是接通']]]};
 return{term,named,A,MAT,TOOL,OPS,MORE,link,by:c=>Object.values(A).filter(q=>q.cat===c)};})();
 if(typeof module!=='undefined')module.exports=INFO;
