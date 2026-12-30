@@ -3,7 +3,7 @@ const SIM=(()=>{let V=null,el=null,bad=false,cur='',clock=1e9,last=0,h=null,cap,
 /* 每個實驗現在的數值：led 亮度 0 到 1；a、b、c、d 是 IN1 到 IN4 的 PWM */
 const val={e1:{led:0},e2:{led:.5},e3:{a:0,b:0},e4:{a:0,b:0,c:0,d:0},e5:{},grip:{deg:90}};
 /* 每一步：[說明, 零件或線, 'drop' 從上面放下、'grow' 電線長出來, 這一步的標籤] */
-const LED=[['放好主控板','esp','drop','主控板'],['放上麵包板','bb','drop','麵包板'],['插 220 Ω 電阻，橫跨兩排孔','res','drop','220 Ω 電阻'],['插 LED，長腳和電阻同一排','led','drop','LED：長腳靠電阻'],['橘線：2 號腳到電阻','w2','grow','2 號腳'],['黑線：LED 短腳到 GND','wg','grow','GND'],['接上電腦的 USB 線','usb','usb','接電腦 USB']];
+const LED=[['放好主控板','esp','drop','主控板'],['放上麵包板','bb','drop','麵包板'],['插 220 Ω 電阻，兩腳分插兩直排','res','drop','220 Ω 電阻'],['插 LED，長腳和電阻同一直排','led','drop','LED：長腳靠電阻'],['橘線：2 號腳到電阻另一端','w2','grow','2 號腳'],['黑線：LED 短腳到 GND','wg','grow','GND'],['接上電腦的 USB 線','usb','usb','接電腦 USB']];
 const MOT=two=>[['放好主控板和馬達驅動模組','boards','drop'],['ENA、ENB、5V 致能的跳帽都留著','','','跳帽留著'],['左馬達接 OUT1、OUT2','mL','grow','OUT1、OUT2'],...(two?[['右馬達接 OUT3、OUT4','mR','grow','OUT3、OUT4']]:[]),['黑線：GND 到 GND','GND','grow','GND 到 GND'],['綠線：IN1 到 27','IN1','grow','IN1 到 27'],['藍線：IN2 到 26','IN2','grow','IN2 到 26'],...(two?[['紫線：IN3 到 33','IN3','grow','IN3 到 33'],['青線：IN4 到 32','IN4','grow','IN4 到 32']]:[]),['電源供應器先關著：紅線到 12V，黑線到 GND','sup','grow','紅線 12V、黑線 GND'],['接上電腦的 USB 線，傳程式','usb','usb','接電腦 USB'],['開電源供應器：7.4 V，限流 1 A','','on','電源供應器：開']];
 const LABS={e1:{s:LED,view:{a:0,e:.95,d:172,x:20,y:8,z:76},see:['esp','bb','res','led','w2','wg','usb']},e2:0,
 e3:{s:MOT(false),view:{a:0,e:.95,d:330,x:-48,y:10,z:30},see:['boards','M0','psu','sup','mL','GND','IN1','IN2','usb']},

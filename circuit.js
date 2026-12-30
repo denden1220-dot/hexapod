@@ -161,7 +161,7 @@ void loop() {
 }
 `;
 /* 先測板子：板上的小燈一亮一暗。和 2_make_files/test_led 相同 */const led=()=>`// 第一份測試程式：板子和電腦通不通
-// 板上的小燈每 0.5 秒亮、暗一次。有些板子沒有接在 2 的小燈，就看 Serial Monitor 有沒有出現字
+// 2 號腳的燈（板上小燈和外接 LED）每 0.5 秒亮、暗一次。有些板子沒有接在 2 的小燈，就看 Serial Monitor 有沒有出現字
 const int LED = 2;
 
 void setup() {
@@ -221,9 +221,9 @@ void loop() {
 }
 `;
 
-/* LAB02 呼吸燈（PWM）。和 2_make_files/test_pwm 相同 */const pwm=()=>`// LAB02 呼吸燈：用 PWM 讓小燈漸亮、漸暗
+/* LAB02 呼吸燈（PWM）。和 2_make_files/test_pwm 相同 */const pwm=()=>`// LAB02 呼吸燈：用 PWM 讓 LED 漸亮、漸暗
 // 開發板選「ESP32 Dev Module」，需要 ESP32 Arduino core 3.x
-const int LED = 2;            // 主控板上的小燈
+const int LED = 2;            // 接 LED 的腳（板上小燈也在這支）
 const int PWM_FREQ = 5000;    // 每秒開關幾次
 const int PWM_BITS = 8;       // 亮度 0 到 255
 
