@@ -38,9 +38,9 @@ g.add(box(5,1.4,5,MAT.dark,-12.5,y+2.2,-2.8,.2),box(3.4,1.8,6,MAT.dark,-3.6,y+2.
 for(const x of[-23.5,23.5])for(const z of[-11.8,11.8])g.add(cyl(2,y,MAT.wht,x,y/2,z,'y'));
 for(const z of[-12.7,12.7]){g.add(box(38.2,2.5,2.5,MAT.blk,0,y+2.9,z,.2));for(let i=0;i<15;i++)g.add(box(.7,6,.7,MAT.brass,-17.8+i*2.54,y+6.4,z,.1));}
 g.userData={pin:{usb:[-28,y+3.2,0,'x']},led:lamp(-10,y+2.4,7,'#4d8dff'),pwr:lamp(-14.5,y+2.4,-8.6,'#ff4a3a')};g.add(g.userData.led,g.userData.pwr);ROW.forEach((p,i)=>g.userData.pin[p]=[-17.8+i*2.54,y+8.4,-12.7,'y']);ROW2.forEach((p,i)=>g.userData.pin['b'+p]=[-17.8+i*2.54,y+8.4,12.7,'y']);return g;}
-/* 18650 單節電池板（平放）：USB 孔和開關在 -x 端 */
-function b2(bad,empty){const y=3,B=bad?MAT.warn:MAT.blk,g=G(box(98,1.6,29,bad?MAT.warn:MAT.blue,0,y+.8,0,.8),box(74,9,21,B,9,y+6,0,1)),k=box(3,2.6,3,MAT.wht,-31.4,y+4.6,11,.3);if(empty)g.add(box(68,.8,18,MAT.dark,9,y+10.6,0,.2));else g.add(cyl(9,65,bad?MAT.warn:MAT.cell,9,y+12,0,'x'),cyl(3.2,2,MAT.steel,42.5,y+12,0,'x'));
-for(const x of[-46,46])for(const z of[-12,12])g.add(cyl(2,y,MAT.wht,x,y/2,z,'y'));g.add(box(14,6.5,13,MAT.steel,-43,y+4.8,-2,.4),box(1,3.4,9.5,MAT.dark,-50,y+4.8,-2,.1),box(8,3.4,4.4,MAT.steel,-33,y+3.2,11,.3),k);for(let i=0;i<3;i++)g.add(box(.7,6,.7,MAT.brass,-38+i*2.54,y+4,-12.6,.1));
+/* 18650 單節電池盒（平放）：USB 孔和開關在 -x 端 */
+function b2(bad,empty){const y=3,B=bad?MAT.warn:MAT.blk,g=G(box(98,3,29,B,0,1.5,0,1),box(22,1.4,25,MAT.blue,-38.5,y+1,0,.4),box(1.8,15,29,B,-26.6,8,0,.5),box(1.8,15,29,B,48,8,0,.5),box(75,13,1.8,B,10.7,7,-13.6,.5),box(75,13,1.8,B,10.7,7,13.6,.5)),k=box(3,2.6,3,MAT.wht,-31.4,y+4.6,11,.3);if(empty)g.add(...[-1,1].map(q=>box(1,9,9,MAT.steel,10.7+q*35.6,8,0,.3)));else g.add(cyl(9,65,bad?MAT.warn:MAT.cell,10.7,y+9.6,0,'x'),cyl(3.2,2,MAT.steel,44.2,y+9.6,0,'x'));
+g.add(box(14,6.5,13,MAT.steel,-43,y+4.8,-2,.4),box(1,3.4,9.5,MAT.dark,-50,y+4.8,-2,.1),box(8,3.4,4.4,MAT.steel,-33,y+3.2,11,.3),k);for(let i=0;i<3;i++)g.add(box(.7,6,.7,MAT.brass,-38+i*2.54,y+4,-12.6,.1));
 g.userData={sw:v=>k.position.x=v?-31.4:-34.4,led:lamp(-29,y+2.4,-11,'#49c46a'),pin:{usb:[-52,y+4.8,-2,'x'],'5V':[-38,y+7,-12.6,'y'],GND:[-35.5,y+7,-12.6,'y']}};g.add(g.userData.led);return g;}
 /* 電池盒（平放）：引線在 +x 端。empty 是還沒裝電池的盒子 */
 function bat(b,bad,empty){const g=G(box(b.l,2,b.w,bad?MAT.warn:MAT.blk,0,1,0,1)),n=2;if(!empty){const r=Math.min((b.w-3)/n/2-.2,(b.h-2)/2);for(let i=0;i<n;i++){const z=(i-(n-1)/2)*(2*r+.4),y=2+r;g.add(cyl(r,b.l-7,bad?MAT.warn:MAT.cell,0,y,z,'x'),cyl(r*.35,2,MAT.steel,(i%2?-1:1)*(b.l/2-3.2),y,z,'x'));}}

@@ -15,27 +15,13 @@ const KEYS=['l1','l2','l3','l4','l5','l6'];
 /* ---------- 通識 ---------- */
 const BASIC=[...BASICS.P,
 ['pins','認識電路板',()=>art('pins',BOARD.view((a,b)=>H.go(a,b)))],
-['lang','Arduino 程式入門',()=>art('lang',BASICS.goal('讀懂一支 Arduino 程式的結構，並說明每一行指令的作用。'),
- grid(sec('程式的骨架',el('p','','Arduino 的程式（叫 sketch）一定有兩個函式：'),ul(['void setup()：開機後只做一次，用來設定腳位、開序列埠。','void loop()：做完 setup 後，一直重複做，直到斷電。']),el('p','lsub','void 的意思是這個函式做完不回傳東西。')),
-  sec('第一支程式',code(`void setup() {
-  pinMode(2, OUTPUT);     // 2 號腳設成輸出
-  Serial.begin(115200);   // 打開序列埠，速度 115200
-}
-
-void loop() {
-  digitalWrite(2, HIGH);  // 2 號腳輸出高電壓，小燈亮
-  delay(500);             // 等 500 毫秒
-  digitalWrite(2, LOW);   // 2 號腳輸出低電壓，小燈滅
-  delay(500);
-}`))),
- sec('常用指令',table(['指令','做什麼','例子'],[['pinMode(腳, OUTPUT)','設定這支腳是輸出（INPUT 是輸入）','pinMode(2, OUTPUT);'],['digitalWrite(腳, HIGH／LOW)','輸出高電壓或低電壓','digitalWrite(2, HIGH);'],['delay(毫秒)','等一段時間，程式停在這裡','delay(500);'],['Serial.begin(速度)','打開序列埠，速度要和監控窗一致','Serial.begin(115200);'],['Serial.println(內容)','把文字或數字印到序列埠監控窗','Serial.println("ON");'],['ledcAttach(腳, 頻率, 位元數)','讓一支腳可以輸出 PWM（core 3.x）','ledcAttach(27, 5000, 8);'],['ledcWrite(腳, 數字)','輸出 PWM，數字 0 到 255','ledcWrite(27, 128);'],['for、if','重複做幾次、依條件決定做不做','for (int i = 0; i < 255; i++) { }']])),
- grid(sec('寫法的規定',ul(['每一行指令的最後要加分號 ;','大括號 { } 要成對。','大小寫不一樣就是不同的字：delay 不能寫成 Delay。','// 後面是註解，電腦不會執行，給人看的。','腳位編號是 GPIO 號碼，不是板子上印的順序。'])),
-  sec('變數和常數',ul(['int speed = 180;：存一個整數，之後可以改。','const int IN1 = 27;：腳位這種不會變的數字，用 const 當名字，改腳位只要改一處。','名字要看得懂，例如 IN1 比 a 好。']))),
- sec('編譯出錯怎麼看',table(['紅字','通常是','怎麼辦'],[["expected ';' before …",'少了分號','看紅字指的那一行，和它的上一行'],["'xxx' was not declared in this scope",'名字拼錯，或函式、變數還沒宣告','檢查大小寫、拼字'],['ledcAttach 找不到','ESP32 套件太舊','開發板管理員更新到 3.x'],['Failed to connect to ESP32','主控板沒進入燒錄模式或連接埠選錯','檢查連接埠；按住 BOOT 再按上傳']])),
- el('p','lsub','腳位和接線的細節在「認識電路板」，每個實驗都會把用到的指令再用一次。'))],
+['wires','麵包板與導線',CODING.wires],
+['lang','Arduino 程式入門',CODING.lang],
 ['quick','每堂快速檢查',()=>art('quick',BASICS.goal('每堂課開始接線或寫程式之前，能自己確認設備正常。'),
- el('p','','依序檢查四項，全部通過再開始。第一次上課完整做一次，之後每堂課開始時確認即可。這一頁的勾選不會存檔。'),UI.quick(),
- sec('30 秒測試',ul(['上傳「LAB01 閃爍」的程式。板上小燈每 0.5 秒亮、暗一次，序列埠監控窗交替印出 ON、OFF。','結果正確，代表軟體、主控板、連接埠和傳輸線都正常。部分主控板沒有板上小燈，只看監控窗即可。']),(()=>{const r=el('div','row');r.append(btn('到 LAB01 複製程式',()=>H.go('exp','e1')),btn('看這一節領什麼',()=>H.need(0)));return r;})()))]
+ el('p','','看圖對照，四項都打勾再開始。勾選不會存檔。'),UI.quick(),
+ sec('30 秒測試',ul(['上傳「LAB01 閃爍」的程式。板上小燈每 0.5 秒亮、暗一次，序列埠監控窗交替印出 ON、OFF。','結果正確，代表軟體、主控板、連接埠和傳輸線都正常。部分主控板沒有板上小燈，只看監控窗即可。']),(()=>{const r=el('div','row');r.append(btn('到 LAB01 複製程式',()=>H.go('exp','e1')),btn('看這一節領什麼',()=>H.need(0)));return r;})()))],
+['feed','供電方式整理',BASICS.feed],
+['aim','設計方向',AIM.page]
 ];
 
 /* ---------- 控制實驗 ---------- */
@@ -209,7 +195,7 @@ const END=[
  a.append(sec('組內互評表',el('p','lsub','配分由老師公布。空白列印，填完交給老師，不存進設計檔。'),t),
  sec('心得',el('p','','寫 50 個字以上：這次最難的是什麼？你們怎麼解決？'),(()=>{const x=el('textarea');x.rows=4;x.maxLength=400;x.setAttribute('aria-label','心得');const n=el('small','','0 字');n.setAttribute('role','status');x.oninput=()=>{const k=x.value.replace(/\s/g,'').length;n.textContent=k>=50?`${k} 字，已達標`:`${k} 字，還差 ${50-k} 字`;n.className=k>=50?'good':'';};const d=el('div','col'),r=el('div','row');r.append(btn('複製心得',b=>UI.copy(x.value,b)),btn('列印互評表',()=>window.print()));d.append(x,n,r,el('p','lsub','重新整理網頁就會消失，寫完請自己複製或列印。不要在這裡輸入姓名、座號。'));return d;})()));return a;}],
 ['back','回收與清點',()=>art('back',BASICS.goal('完成歸還、清點與場地整理。'),
- grid(sec('一定要還',ul(['18650 充電電池，共 3 顆。','借用的工具與電源供應器。','筆電、平板照號碼歸位充電。'])),sec('可以帶走',ul(['主控板、馬達驅動模組、馬達。','機身與杜邦線。','電池盒與電池板照老師的規定處理。']))),
+ grid(sec('一定要還',ul(['18650 充電電池，共 3 顆。','借用的工具與電源供應器。','筆電、平板照號碼歸位充電。'])),sec('可以帶走',ul(['主控板、馬達驅動模組、馬達。','機身與杜邦線。','兩節與單節電池盒照老師的規定處理。']))),
  sec('離場確認',...(()=>{const[u,n]=chk(['作品照片、影片和程式都已上傳。','互評表和心得已經繳交，設計檔已經匯出。','桌面、地面清理乾淨，電源都關閉。']);return[u,n];})()))]
 ];
 
@@ -219,7 +205,7 @@ function build(){
  for(const x of BASIC)Q.basic.append(x[2]());
  EXP.forEach((x,i)=>Q.exp.append(expArt(x,i)));
  for(const x of END)Q.end.append(x[2]());
- $('p-safe').append(BASICS.need());$('d-mat').append(BASICS.trade());$('d-tool').append(BASICS.safety());$('score').replaceWith(score());
+ $('p-safe').append(BASICS.need());$('d-mat').append(BASICS.trade());$('p-safe').append(SAFETY.rule());$('score').replaceWith(score());
 }
 const names=a=>a.map(x=>[x[0],x[1]]);
 const api={BASIC:names(BASIC),EXP:EXP.map(x=>[x.id,x.name]),END:names(END),KEYS,key,SCORE,ACTS,

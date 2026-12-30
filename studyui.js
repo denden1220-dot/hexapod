@@ -1,4 +1,4 @@
-// 設計分析的兩頁：「重心與腳步」「三組比較」。數字都從 study.js 來
+// 設計分析的兩頁：「重心與平衡」「三組比較」。數字都從 study.js 來
 const ANA=(()=>{const $=i=>document.getElementById(i),N=STUDY.N,K=['ff','fm','fr'],WHO=['前腳','中腳','後腳'],G='ABC',calm=KIT.calm,n1=v=>v.toFixed(1),esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
 let on=false,page='foot',E=null,/* 學生真的填過的部分，沒決定的還是空的 */B0=null,demo=false,hook={},ph=0,play=!calm,/* 1 單側、2 雙側 */sd=2,W=null,/* 三組比較 */set=[],pick='',last='',job=null;
@@ -20,14 +20,15 @@ const chart=(name,v,unit,dg,zero,tip='')=>{let lo=Math.min(...v),hi=Math.max(...
 return`<figure data-tip="${tip}"><figcaption><b>${name}</b><span>${fx(a)} 到 ${fx(b)} ${unit}</span></figcaption><svg viewBox="0 0 240 62" preserveAspectRatio="none" role="img" aria-label="${name}在曲柄轉一圈時的變化，${fx(a)} 到 ${fx(b)} ${unit}">${zero?`<path class="z" d="M0 ${Y(0)}H240"/>`:''}<path class="cv" d="M${v.map((u,i)=>X(i)+' '+Y(u)).join('L')}L240 ${Y(v[0])}"/><path class="now" d="M0 0V62"/></svg></figure>`;};
 /* 走不動時整頁的圖、數字、控制都收起來，只說原因，不留上一份設計的 */
 const off=no=>{$('an-bad').hidden=!no;$('v-an-'+page).hidden=$('s-an-'+page).hidden=no;if(no)$('an-no').textContent=(DS.why(E)||'腳撐不住')+'。';return no;};$('an-fix').onclick=()=>hook.fix();
-/* ---------- 重心與腳步 ---------- */
+/* ---------- 重心與平衡 ---------- */
 function foot(){if(off(!W))return;const q=W.fr[at()];
 const key=[at(),sd].join();if(key===last)return;last=key;const b=box([W]),fs=9.5,H=b.t+30+2*b.z;
 $('an-fig').setAttribute('viewBox',`${n1(-b.x)} ${n1(-b.t)} ${n1(2*b.x)} ${n1(H)}`);$('an-fig').innerHTML=`<g>${sd>1?`<g opacity=".32">${sideG(W,-1,fs)}</g>`:''}${sideG(W,1,fs)}</g><g transform="translate(0 ${n1(30+b.z)})">${topG(W,fs,1)}</g><text class="cap" x="${n1(b.x-4)}" y="${n1(9-b.t)}" text-anchor="end" font-size="8">前側 →</text><text class="cap" x="${n1(4-b.x)}" y="${n1(9-b.t)}" font-size="8">${sd>1?'從右側看，淡的是左側':'從右側看，只畫一側'}</text><text class="cap" x="${n1(4-b.x)}" y="${n1(27)}" font-size="8">從上面看</text>`;
 for(const e of $('an-ch').querySelectorAll('.now'))e.setAttribute('d',`M${n1(at()/N*240)} 0V62`);
 $('an-a').value=at()*3;$('an-o').textContent=at()*3+'°';const s=$('an-s'),t=q.out?'重心在支撐範圍外面，機身會倒下去。':q.drop?'腳撐不住，機身碰到地面了。':`重心在支撐範圍裡，離邊緣 ${Math.max(0,q.edge).toFixed(0)} mm。`;s.className=q.out||q.drop?'bad':'';if(s.textContent!==t)s.textContent=t;}
+const rows=(W,sd)=>$('an-t').replaceChildren((()=>{const r=el('tr');for(const x of['腳尖','前後走','抬高','踩地'])r.append(el('th','',x));return r;})(),...[0,1,2].map(j=>{const r=el('tr'),a=el('td',K[j]),two=f=>sd>1?f(W.legs[j])+'／'+f(W.legs[j+3]):f(W.legs[j+3]);a.append(el('b','',`${j+1} ${WHO[j]}`));r.append(a,el('td','',two(g=>g.go.toFixed(0))+' mm'),el('td','',two(g=>g.up.toFixed(0))+' mm'),el('td','',two(g=>Math.round(g.on*100))+' %'));if(sd>1)r.dataset.tip='前面是左側，後面是右側。';return r;}));
+/* 腳尖走多遠：放在「步態模擬」頁 */const reach=e=>{const w=e&&STUDY.walk(e);$('an-ts').hidden=!w;if(w)rows(w,2);};
 function footInfo(){if(!W)return;const v=k=>W.fr.map(q=>q[k]);$('an-ch').innerHTML=chart('重心離支撐邊緣',v('edge'),'mm',0,1,'低於 0 代表重心跑到外面，會倒。')+chart('前後傾斜',v('pitch'),'°',1,1,'正的是前側高。')+chart('左右傾斜',v('roll'),'°',1,1,'正的是右側高。重心偏一邊時，左右會不一樣。');
-$('an-t').replaceChildren((()=>{const r=el('tr');for(const x of['腳尖','前後走','抬高','踩地'])r.append(el('th','',x));return r;})(),...[0,1,2].map(j=>{const r=el('tr'),a=el('td',K[j]),two=f=>sd>1?f(W.legs[j])+'／'+f(W.legs[j+3]):f(W.legs[j+3]);a.append(el('b','',`${j+1} ${WHO[j]}`));r.append(a,el('td','',two(g=>g.go.toFixed(0))+' mm'),el('td','',two(g=>g.up.toFixed(0))+' mm'),el('td','',two(g=>Math.round(g.on*100))+' %'));if(sd>1)r.dataset.tip='前面是左側，後面是右側。';return r;}));
 const c=W.cg,f=(v,a,b)=>Math.abs(v)<.5?'正中間':`${v>0?a:b} ${Math.abs(v).toFixed(0)} mm`;$('an-x').textContent=f(c.x,'偏前','偏後');$('an-z').textContent=f(c.z,'偏右','偏左');$('an-e').textContent=W.out?'會跑到外面':W.drop?'機身會碰地':(+W.edge.toFixed(0)||0)+' mm';$('an-e').className=W.out||W.drop?'bad':'';}
 /* ---------- 三組比較 ---------- */
 /* A、B、C 是設計時按「記錄」存下來的，這裡只負責並排 */const recs=()=>hook.sets?.()||{},memo=new Map(),sumOf=q=>{const k=JSON.stringify(q);if(!memo.has(k)){if(memo.size>8)memo.clear();const d=DS.eff(q);memo.set(k,{q,...STUDY.sum(d)});}return memo.get(k);};
@@ -55,4 +56,4 @@ const draw=()=>{if(page==='foot')foot();else if(set.length)trioDraw();};
 function update(e,isDemo){B0=e;E=DS.eff(e);demo=isDemo;if(!on)return;last='';$('an-demo').hidden=!demo||page==='trio';if(page==='foot'){W=STUDY.walk(E);SK.set(E);footInfo();}else redo();draw();}
 function show(v,p,e,isDemo,h){on=v;if(h)hook=h;$('v-ana').hidden=!v;if(!v){job=null;return;}page=p;$('an-bad').hidden=true;for(const k of['foot','trio']){$('v-an-'+k).hidden=$('s-an-'+k).hidden=k!==p;}$('cb-say').textContent='';update(e,isDemo);}
 /* 每秒轉 1/3 圈，比真的慢，才看得清楚 */const frame=dt=>{if(!on)return;if(play){ph=(ph+dt*N/3)%N;draw();}if(page==='trio')lap(8);};
-return{brief:h=>{hook=h;trio();return brief();},show,update,frame,lap,clear:()=>{memo.clear();order=['fast','safe','climb','make'];$('cb-say').textContent='';},state:()=>({page,sd,set,order,W,play,ph:at(),E}),at:i=>{ph=i;last='';draw();}};})();
+return{reach,brief:h=>{hook=h;trio();return brief();},show,update,frame,lap,clear:()=>{memo.clear();order=['fast','safe','climb','make'];$('cb-say').textContent='';},state:()=>({page,sd,set,order,W,play,ph:at(),E}),at:i=>{ph=i;last='';draw();}};})();
