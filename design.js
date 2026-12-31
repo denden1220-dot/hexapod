@@ -1,7 +1,7 @@
 // 學生的設計。單位 mm、g。學生自己決定的尺寸一律 5 mm 一格，開始時都是空白（null），頁面不提供建議值
 const DS=(()=>{
 /* 兩種冰棒棍：l 長、w 寬、t 厚。m 是孔到棍頭的距離，tip 是腳長再到腳尖圓弧中心的距離 */
-const STK={A:{id:'A',name:'窄棒',l:140,w:10,t:2,m:7.5,tip:2.5},B:{id:'B',name:'寬棒',l:150,w:17,t:1.5,m:10,tip:1.5}},spec=q=>`${q.l} × ${q.w} × ${q.t} mm`;
+const STK={A:{id:'A',name:'窄棒',l:140,w:10,t:2,m:7.5,tip:2.5},B:{id:'B',name:'寬棒',l:150,w:17,t:1.5,m:10,tip:1.5}},spec=q=>`${q.l} × ${q.w} × ${q.t} mm`,/* 兩端圓頭各切掉 5 mm 才是平的，所以一支能用的長度短 10 mm。只有腳尖那一端留圓頭 */END=5,use=q=>q.l-2*END,foot=c=>/^[JKT]2?$/.test(c);
 const F=[ // 欄位：代號、名稱、最小、最大、一格、說明
 ['FX','軸距',40,90,5,'馬達軸到前、後固定軸的距離'],
 /* 三種腳各自決定：腳長、孔距、推它的那支桿子 */
@@ -68,24 +68,24 @@ return{msg:o,bad,wait};}
 /* 零件中心能放的範圍，5 mm 一格 */
 const lim=d=>[len(d)/2,Math.floor(d.W/10)*5];
 /* ---------- 冰棒棍裁切表：[代號, 名稱, 長度, [[孔位, 直徑]], 要裁幾支, 單位, 作法, 說明, 冰棒棍] ---------- */
-function list(d,n=d.n||1){const T=len(d),o=[],h=3.2,ax=[T/2-d.FX,T/2,T/2+d.FX],K=d.look,Lg=legS(d),Rd=rodS(d),Dk=deckS(d),A=STK.A,B=STK.B,add=(k,n,l,hs,q,u,s,note='')=>o.push([k,n,l,hs,q,u,(l>=s.l?'不用裁':/* 側板、底板先整支黏好，再一起鋸齊 */l>42&&/* 長機體的內側那一段要先裁好才接得起來 *//^([ACEFS]|[ACE]2)$/.test(k)?`黏好再一起鋸成 ${l}`:flat(l,k)?`用邊料裁 ${l}`:`裁成 ${l}`),note,s.id]),m=Lg.m;
+function list(d,n=d.n||1){const T=len(d),o=[],h=3.2,ax=[T/2-d.FX,T/2,T/2+d.FX],K=d.look,Lg=legS(d),Rd=rodS(d),Dk=deckS(d),A=STK.A,B=STK.B,add=(k,n,l,hs,q,u,s,note='')=>o.push([k,n,l,hs,q,u,(foot(k)&&l>=s.l?'不用裁':l===use(s)?`兩端圓頭各切 ${END}`:l>use(s)?`兩端圓頭各切 ${(s.l-l)/2}`:/* 側板、底板先整支黏好，再一起鋸齊 */l>42&&/* 長機體的內側那一段要先裁好才接得起來 *//^([ACEFS]|[ACE]2)$/.test(k)?`黏好再一起鋸成 ${l}`:l<=42&&!foot(k)?`用邊料裁 ${l}`:`裁成 ${l}`),note,s.id]),m=Lg.m;
 for(const[w,c,r,rn]of[['f','J','L','前連桿'],['m','K','M','中搖桿'],['r','T','U','後連桿']]){const q=LEG[w],l=legLen(d,w),x=legAdd(d,w);add(c,q.n,Math.min(l,Lg.l),[[m,h],[m+d[q.a],h]],2*n,'支',Lg,x?`${n} 層黏成 1 隻，下端再接 ${tag(c+'2')}`:`${n} 層黏成 1 隻，共 2 隻`);if(x)add(c+'2',q.n+'接長',x,[],2*n,'支',Lg,`疊 ${lap(d,w)} mm 黏在 ${tag(c)} 的外側`);add(r,rn,rodLen(d,d[q.l]),[[Rd.m,h],[Rd.m+d[q.l],h]],2,'支',Rd);}
-if(T<=B.l)add('A','側板下排外層',T,[[ax[0],h],[ax[1],6],[ax[2],h]],2,'支',B);else{const q=rear(d);add('A1','側板下排外層（後段）',q,[[ax[0],h],[ax[1],6],[ax[2],h]].filter(p=>p[0]<q-5),2,'支',B,'圖左是後側');add('A2','側板下排外層（前段）',T-q,[[ax[2]-q,h]].filter(p=>p[0]>5),2,'支',B,'圖左接 A後，圖右是前側');}
+if(T<=use(B))add('A','側板下排外層',T,[[ax[0],h],[ax[1],6],[ax[2],h]],2,'支',B);else{const q=rear(d);add('A1','側板下排外層（後段）',q,[[ax[0],h],[ax[1],6],[ax[2],h]].filter(p=>p[0]<q-5),2,'支',B,'圖左是後側');add('A2','側板下排外層（前段）',T-q,[[ax[2]-q,h]].filter(p=>p[0]>5),2,'支',B,'圖左接 A後，圖右是前側');}
 {const e=inLen(d);add('B','側板下排內層',e,[[T-ax[2],h],[T-ax[1],6],[T-ax[0],h]].filter(p=>p[0]<=e-10),2,'支',B,'圖左是前側，對齊前端');}
-if(T<=B.l)add('C','側板上排',T,[],2,'支',B);else{const q=rear(d);add('C1','側板上排（前段）',q,[],2,'支',B);add('C2','側板上排（後段）',T-q,[],2,'支',B);}
+if(T<=use(B))add('C','側板上排',T,[],2,'支',B);else{const q=rear(d);add('C1','側板上排（前段）',q,[],2,'支',B);add('C2','側板上排（後段）',T-q,[],2,'支',B);}
 add('D','側板直條',34,[[8.5,h]],4,'支',B,'整支貼住側板上、下排');add('G','支撐（斜）',24,[],4,'支',A,'兩端磨成 45 度');
-if(T<=B.l)add('E','底板直條',T,[],2,'支',B,'貼在底板下面');else{const q=rear(d);add('E1','底板直條長段',q,[],2,'支',B);add('E2','底板直條短段',T-q,[],2,'支',B);}
+if(T<=use(B))add('E','底板直條',T,[],2,'支',B,'貼在底板下面');else{const q=rear(d);add('E1','底板直條長段',q,[],2,'支',B);add('E2','底板直條短段',T-q,[],2,'支',B);}
 add('F','底板',d.W,[],deckX(d).length,'支',Dk);add('H','支撐（橫）',d.W,[],tail(d)?4:3,'支',A,tail(d)?'前下 2、後下 1、後立 1':'前下 2、後面立著 1');
 add('N','校正尺',d.FX-d.r+20,[[10,6],[10+d.FX-d.r,6]],1,'支',B,'對準左右曲柄用');
-if(posts(d)){if(K.roof===2){add('P1','側欄直條（前）',45,[],2,'支',A);add('P2','側欄直條（後）',65,[],2,'支',A);}else add('P','側欄直條',55,[],4,'支',A);const t=Math.max(1,K.side===2?2:1);add('Q','側欄橫桿',T<=A.l?T:T/2+15,[],(T<=A.l?2:4)*t,'支',A);if(K.side===3)add('R','人字斜桿',legN(d),[],4,'支',A);}
+if(posts(d)){if(K.roof===2){add('P1','側欄直條（前）',45,[],2,'支',A);add('P2','側欄直條（後）',65,[],2,'支',A);}else add('P','側欄直條',55,[],4,'支',A);const t=Math.max(1,K.side===2?2:1);add('Q','側欄橫桿',T<=use(A)?T:T/2+15,[],(T<=use(A)?2:4)*t,'支',A);if(K.side===3)add('R','人字斜桿',legN(d),[],4,'支',A);}
 if(K.roof)add('S','上蓋',d.W,[],deckX(d).length,'支',Dk);
 return o.sort((a,b)=>a[0]<b[0]?-1:1);}
 /* 內層由前端量起。後固定軸的孔要嘛離內層的邊 10 mm 以上，要嘛整個露在外面；落在邊上就把內層縮短 */
-const inLen=d=>{const e=Math.min(STK.B.l,len(d)-15),p=len(d)/2+d.FX;return d.FX!=null&&e>p-5&&e<p+10?p-10:e;},legN=d=>Math.round(Math.hypot(len(d)/2-6,24));
+const inLen=d=>{const e=Math.min(use(STK.B),len(d)-15),p=len(d)/2+d.FX;return d.FX!=null&&e>p-5&&e<p+10?p-10:e;},legN=d=>Math.round(Math.hypot(len(d)/2-6,24));
 const /* 長機體的側板下排分兩段：接縫離孔至少 10 mm，而且兩邊都有內層蓋住 */
-rear=d=>{const T=len(d),ax=[T/2-d.FX,T/2,T/2+d.FX];for(let q=Math.min(STK.B.l,T-20);q>=T-inLen(d)+20;q-=5)if(ax.every(x=>Math.abs(x-q)>=10))return q;return Math.min(STK.B.l,T-20);};
+rear=d=>{const T=len(d),ax=[T/2-d.FX,T/2,T/2+d.FX];for(let q=Math.min(use(STK.B),T-20);q>=T-inLen(d)+20;q-=5)if(ax.every(x=>Math.abs(x-q)>=10))return q;return Math.min(use(STK.B),T-20);};
 /* 兩種冰棒棍各要幾支：長的先裁，短的用剩料 */
-/* 42 mm 以下的短件兩端都是平的；腳和接長段一定留一個圓頭當腳尖 */const flat=(l,c)=>l<=42&&!/^[JKT]2?$/.test(c);function nest(d,n=d.n||1){const o={};for(const s of['A','B']){const L=[];for(const[c,,l,h,q,,,,k]of list(d,n))if(k===s)for(let i=0;i<q;i++)L.push({c,l,h});L.sort((a,b)=>b.l-a.l);const bin=[];/* 每鋸一刀少 1 mm；兩端都要平的短件（flat）不能用到棍子的圓頭 */const need=p=>p.reduce((v,q)=>v+q.l,0)+p.length-1+Math.max(0,2-p.filter(q=>!flat(q.l,q.c)).length)*STK[s].w/2;for(const p of L){const b=bin.find(b=>need([...b,p])<=STK[s].l&&/* 一支只有兩個圓頭，最多給兩隻腳 */[...b,p].filter(q=>/^[JKT]2?$/.test(q.c)).length<3);b?b.push(p):bin.push([p]);}o[s]=bin;}return o;}
+/* 除了腳和接長段（留一個圓頭當腳尖），每一件兩端都是平的 */const flat=(l,c)=>!foot(c);function nest(d,n=d.n||1){const o={};for(const s of['A','B']){const L=[];for(const[c,,l,h,q,,,,k]of list(d,n))if(k===s)for(let i=0;i<q;i++)L.push({c,l,h});L.sort((a,b)=>b.l-a.l);const bin=[];/* 每鋸一刀少 1 mm；棍子的圓頭只有腳用得到，沒給腳用的那一端要切掉 */const need=p=>p.reduce((v,q)=>v+q.l,0)+p.length-1+Math.max(0,2-p.filter(q=>foot(q.c)).length)*END;for(const p of L){const b=bin.find(b=>need([...b,p])<=STK[s].l&&/* 一支只有兩個圓頭，最多給兩隻腳 */[...b,p].filter(q=>foot(q.c)).length<3);b?b.push(p):bin.push([p]);}o[s]=bin;}return o;}
 const sticks=(d,n)=>{const o=nest(d,n);return{A:o.A.length,B:o.B.length};};
 const wood=(d,n)=>list(d,n).reduce((v,q)=>v+q[2]*STK[q[8]].w*STK[q[8]].t*q[4],0);
 /* ---------- 活動接點：由內往外一層一層疊，算出要用多長的 M3 螺絲 ---------- */
@@ -123,5 +123,5 @@ const BASIC={FX:50,S:100,a:60,L:70,Sm:100,C:60,G:70,Sr:100,ar:60,Lr:70,n:1,leg:'
 /* 機架的基本尺寸，第一次進「結構設計」就放好 */const FRAME={T:140,W:100,deck:'B',at:'under'};
 /* 「認識全機」示範用的一整台 */
 const FULL={...blank(),...BASIC,...FRAME,pos:{drv:[-45,-10,1],esp:[5,-30,0],bat:null,b2:[10,35,0],bb:[50,-10,1]}};
-return{CODE,tag,sorted,byTag,CR,why,stub,LEG,LAP,lap,trio,legAdd,OPT,FREE,tail,rodS,STK,spec,legS,deckS,legLen,rodLen,deckX,wood,joints,BASIC,FULL,LOOK,LK,PAINT,THEME,posts,minT,short,eff,inLen,legN,FIELD,KEYS,LINKS,PARTS,BATS,PLACE,blank,bat,len,hasBody,hasLinks,ready,missing,P,cond,comp,size,rect,onDeck,inner,lim,layout,list,rear,nest,flat,sticks,weigh,cg,pack,unpack,SETS,slim,FRAME};})();
+return{CODE,tag,sorted,byTag,CR,why,stub,LEG,LAP,lap,trio,legAdd,OPT,FREE,tail,rodS,STK,spec,END,use,legS,deckS,legLen,rodLen,deckX,wood,joints,BASIC,FULL,LOOK,LK,PAINT,THEME,posts,minT,short,eff,inLen,legN,FIELD,KEYS,LINKS,PARTS,BATS,PLACE,blank,bat,len,hasBody,hasLinks,ready,missing,P,cond,comp,size,rect,onDeck,inner,lim,layout,list,rear,nest,flat,sticks,weigh,cg,pack,unpack,SETS,slim,FRAME};})();
 if(typeof module!=='undefined')module.exports=DS;

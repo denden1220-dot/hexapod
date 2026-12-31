@@ -17,9 +17,7 @@ const BASIC=[...BASICS.P,
 ['pins','認識電路板',()=>art('pins',BOARD.view((a,b)=>H.go(a,b)))],
 ['wires','麵包板與導線',CODING.wires],
 ['lang','Arduino 程式入門',CODING.lang],
-['quick','每堂快速檢查',()=>art('quick',BASICS.goal('每堂課開始接線或寫程式之前，能自己確認設備正常。'),
- el('p','','看圖對照，四項都打勾再開始。勾選不會存檔。'),UI.quick(),
- sec('30 秒測試',ul(['上傳「LAB01 閃爍」的程式。板上小燈每 0.5 秒亮、暗一次，序列埠監控窗交替印出 ON、OFF。','結果正確，代表軟體、主控板、連接埠和傳輸線都正常。部分主控板沒有板上小燈，只看監控窗即可。']),(()=>{const r=el('div','row');r.append(btn('到 LAB01 複製程式',()=>H.go('exp','e1')),btn('看這一節領什麼',()=>H.need(0)));return r;})()))],
+['quick','每堂快速檢查',()=>art('quick',UI.sld('開始之前，四項打勾',UI.quick()),UI.sld('30 秒測試：上傳閃燈程式',(()=>{const g=el('div','two');for(const[t,x]of[['板上小燈','0.5 秒亮、0.5 秒暗。有些板子沒有小燈，看監控窗就好。'],['監控窗','輪流印出 ON、OFF。都對，代表軟體、板子和線都正常。']]){const c=el('div','bcard pad');c.append(el('h3','',t),el('p','',x));g.append(c);}return g;})(),(()=>{const r=el('div','row');r.append(btn('到 LAB01 複製程式',()=>H.go('exp','e1')),btn('看這一節領什麼',()=>H.need(0)));return r;})()))],
 ['feed','供電方式整理',BASICS.feed],
 ['aim','設計方向',AIM.page]
 ];
@@ -40,13 +38,13 @@ function wBlink(){const cx=CTX,w=el('div','wg'),led=el('div','led'),say=el('p','
 
 function wPwm(){const cx=CTX,w=el('div','wg'),led=el('div','led'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),say=el('p','','');svg.setAttribute('viewBox','0 0 300 70');svg.setAttribute('role','img');svg.setAttribute('aria-label','PWM 波形，高的部分占整個週期的比例就是占空比');
  const draw=d=>{const p=d/255,u=75;let o='M0 60';for(let i=0;i<4;i++){const x=i*u;o+=`L${x} 10L${x+u*p} 10L${x+u*p} 60L${x+u} 60`;}svg.innerHTML=`<path d="${o}" fill="none" stroke="currentColor" stroke-width="3"/>`;cx.sim({led:p});led.style.opacity=.12+.88*p;led.classList.add('on');say.textContent=`ledcWrite(LED, ${d});　占空比 ${Math.round(p*100)}%，平均電壓約 ${(3.3*p).toFixed(1)} V`;};
- const r=range(0,255,128,v=>{draw(v);cx.log(String(v));});draw(128);w.append(lbl('亮度 duty（0 到 255）',r),svg,led,say,el('p','lsub','拉桿用來示範原理；右邊是要上傳的程式，亮度會自己來回變化。'));return w;}
+ const r=range(0,255,128,v=>{draw(v);cx.log(String(v));});draw(128);w.append(lbl('亮度 duty（0 到 255）',r),svg,led,say,el('p','lsub','滑桿只是示範，上傳後亮度會自己變。'));return w;}
 
 function wMotor(){const cx=CTX,w=el('div','wg'),m=el('div','mot'),say=el('p',''),a=el('p','lsub');let p=0,q=0;
  const draw=()=>{const d=CIR.own.l,n=(p-q)*d;m.style.animationDuration=n?(2.4-1.9*Math.abs(n)/255)+'s':'0s';m.style.animationDirection=n<0?'reverse':'normal';m.classList.toggle('stop',!n);
   say.textContent=n>0?`往前轉，速度 ${Math.round(n/2.55)}%`:n<0?`往後轉，速度 ${Math.round(-n/2.55)}%`:(p||q)?'兩腳一樣大：煞車，不會轉':'兩腳都是 0：停止';a.textContent=`IN1 = ${p}、IN2 = ${q}`;cx.sim(d>0?{a:p,b:q}:{a:q,b:p});};UI.onOwn(draw);/* 馬達是反的（L_DIR −1）時，IN2 那支才是往前 */
  const lg=()=>cx.log(`${p===q?'STOP':(p-q)*CIR.own.l>0?'FORWARD':'BACK'} IN1=${p} IN2=${q}`),r1=range(0,255,0,v=>{p=v;draw();lg();}),r2=range(0,255,0,v=>{q=v;draw();lg();});draw();
- w.append(lbl('IN1 的 PWM',r1),lbl('IN2 的 PWM',r2),m,say,a,el('p','lsub','兩支都給數字只是觀察用；寫程式時一支送 PWM、另一支給 0。'));return w;}
+ w.append(lbl('IN1 的 PWM',r1),lbl('IN2 的 PWM',r2),m,say,a,el('p','lsub','寫程式時：一支送 PWM，另一支給 0。'));return w;}
 
 function wFn(){const cx=CTX,w=el('div','wg'),say=el('p','lsub','點一列，看這個函式送出什麼、機器人怎麼動。');
  const rows=[['forward','前進','F'],['backward','後退','B'],['turnLeft','左轉','L'],['turnRight','右轉','R'],['stopMotor','停止','S']],t=el('table','ltb');
@@ -86,83 +84,76 @@ const draw=()=>{SIM.set('e5',{b:1,k,off});for(const q in bs)bs[q].setAttribute('
 for(const q in N){const b=btn(N[q],()=>{if(off)return;k=q;say.textContent=q==='S'?'收到 S，四支控制腳都是 0，馬達停止。':`收到 ${q}：${CIR.run(q).move}。`;draw();});b.dataset.k=q;bs[q]=b;pad.append(b);}
 const cut=btn('',()=>{off=off?0:1;k='S';say.textContent=off?'超過 0.8 秒沒有收到指令，程式自動停止。':'重新連線後不會自己走，要再按一次。';draw();});w.append(pad,cut,say);w.start=draw;say.textContent='按鍵試試看。真的手機上，畫面和這裡相同。';draw();return w;}
 
-/* 每個實驗：goal 目標、why 說明、wire 接線、news 這次新學的指令、task 三級任務、ok 驗收標準 */
-const OFF='先關電源、拔掉 USB，再開始接線。';
+/* 每個實驗：sub 副標、why 三張重點卡、wire 接線、news 這次新學的指令、task 動手改、ok 驗收標準、bug 常見錯誤 */
+const OFF='先關電源、拔掉 USB。';
 const EXP=[
-{id:'e1',name:'LAB01 閃爍',goal:'使用數位輸出控制 LED，並用 delay 決定亮、暗的時間。',news:['pinMode','digitalWrite','delay','Serial.println'],
- why:['數位輸出（digital output）只有兩種狀態：高電位（HIGH，約 3.3 V）與低電位（LOW，0 V）。例如：電燈開關只有開和關。','2 號腳輸出 HIGH 時，電流流過 220 Ω 電阻與 LED，LED 發光；輸出 LOW 時熄滅。','delay() 讓程式停在原地等待，單位是毫秒（ms），1000 ms ＝ 1 s。','LED 是有方向的元件：長腳接正極，短腳接負極。一定要串聯電阻限制電流。'],
- wire:[OFF,'在麵包板插 220 Ω 電阻和 LED：電阻兩腳分插兩個直排，LED 長腳和電阻的一腳同一直排，短腳插第三個空直排（不要和電阻另一腳同排）。','主控板 2 號腳接電阻的另一端，LED 短腳接 GND。','檢查一次接線，再插上 USB 線。'],prog:()=>CIR.led(),
- ok:['LED 亮 0.5 秒、暗 0.5 秒。','序列埠監控窗交替印出 ON、OFF。'],
- task:['照做：上傳程式，確認 LED 和監控窗同時變化。','預測再改：改成亮 0.2 秒、暗 1 秒。先算出一分鐘閃幾次，再數數看。','自己寫：再接一顆 LED 到 4 號腳（也要串 220 Ω 電阻），讓兩顆輪流閃。'],
- bug:['上傳失敗：傳輸線只能充電，換一條能傳資料的線。','連接埠沒出現：安裝 CH340 或 CP210x 驅動程式。','LED 不亮：檢查長腳是否和電阻同一直排、短腳是否接 GND，再看監控窗有沒有 ON、OFF。'],wg:wBlink,fname:'閃燈',need:0},
-{id:'e2',name:'LAB02 呼吸燈',goal:'說明占空比的意義，並用 for 迴圈讓 LED 漸亮、漸暗。',news:['ledcAttach','ledcWrite','for'],
- why:['脈寬調變（PWM，pulse-width modulation）是快速反覆開關輸出。開的時間占整個週期的比例，稱為占空比（duty cycle）。','占空比越大，平均電壓越高，LED 越亮。例如：占空比 50 % 時，平均電壓約 3.3 V × 0.5 ≒ 1.7 V。','頻率 5000 Hz 代表每秒開關 5000 次，人眼看不出閃爍。','for 迴圈讓變數 duty 從 0 加到 255，每次加 1，就能產生漸亮的效果。'],
+{id:'e1',name:'LAB01 閃爍',sub:'LED 一亮一暗',news:['pinMode','digitalWrite','delay','Serial.println'],way:1,
+ why:[['HIGH','輸出 3.3 V，燈亮。'],['LOW','輸出 0 V，燈滅。'],['delay','停著等。1000 是 1 秒。']],
+ wire:[OFF,'電阻兩腳插不同直排。','LED 長腳和電阻同一直排，短腳插另一排。','2 號腳接電阻，GND 接短腳。','檢查一次，再插 USB。'],prog:()=>CIR.led(),
+ ok:['LED 亮 0.5 秒、暗 0.5 秒。','監控窗輪流印出 ON、OFF。'],
+ task:['照做：上傳，看 LED 和監控窗一起變。','預測再改：亮 0.2 秒、暗 1 秒，一分鐘閃幾次？','自己寫：4 號腳再接一顆 LED，兩顆輪流閃。'],
+ bug:[['上傳失敗','換一條能傳資料的 USB 線'],['沒有連接埠','安裝 CH340 或 CP210x 驅動'],['LED 不亮','長腳、短腳對調；看監控窗有沒有字']],wg:wBlink,fname:'閃燈',need:0},
+{id:'e2',name:'LAB02 呼吸燈',sub:'用 PWM 漸亮、漸暗',news:['ledcAttach','ledcWrite','for'],
+ why:[['PWM','每秒開關 5000 次，眼睛看不出在閃。'],['占空比','開的時間占幾成。開越久越亮。'],['for 迴圈','亮度從 0 加到 255，每次加 1。']],
  wire:[OFF,'接線和 LAB01 相同。'],prog:()=>CIR.pwm(),
- ok:['LED 逐漸變亮，再逐漸變暗，持續重複。','監控窗的數字從 0 增加到 224，再減少到 0，每隔 32 印一次。'],
- task:['照做：上傳程式，對照亮度和監控窗的數字。','預測再改：把最亮改成一半（127）。先畫出你預測的波形，再用左邊的拉桿確認。','自己寫：兩顆 LED（2、4 號腳，都要串 220 Ω 電阻）一亮一暗，輪流呼吸。'],
- bug:['找不到 ledcAttach：ESP32 套件太舊，更新到 3.x 版。','網路上的 ledcSetup、ledcAttachPin 是 2.x 版的寫法，3.x 版不能使用。','LED 沒有變化：使用了 34 到 39 號腳，這幾支只能輸入。'],wg:wPwm,fname:'呼吸燈',need:0},
-{id:'e3',name:'LAB03 單顆馬達',goal:'用兩支控制腳決定一顆馬達的方向與速度。',news:['leftMotor','Serial.printf'],own:'ls',
- why:['主控板的腳位只能提供很小的電流，推不動馬達。馬達驅動模組（L298N）依照控制訊號，把電源的電流送給馬達。','IN1 送 PWM、IN2 維持 0，馬達往一個方向轉；兩者對調，轉向相反。','兩支腳都是 0 時馬達停止。PWM 的數字越大，轉速越快。','ENA、ENB 的跳帽保持插著，馬達才會啟用。'],
- wire:[OFF,'照「馬達接線」接好左馬達：GND 對 GND、IN1 接 27、IN2 接 26，馬達接 OUT1、OUT2。','馬達固定在桌上，軸不能碰到線或手。','先插 USB、上傳程式，再開電源供應器：7.4 V，限流 1 A。','做完先關電源供應器，再拔 USB。'],prog:()=>CIR.one(),
- ok:['開機停 3 秒後，馬達前進 2 秒、停 1 秒、後退 2 秒、停 1 秒，持續重複。','能說出前進時是哪一支腳在送 PWM。'],
- task:['照做：確認方向。和監控窗印的方向相反，就把 L_DIR 改成 -1，或先關電源再對調馬達的兩條線，選一種。','預測再改：先猜「還轉得動的最小 SPEED」是多少，再逐次調小，記錄猜測值與實測值。','自己寫：讓馬達慢慢加速，再慢慢停下（提示：LAB02 的 for 迴圈）。'],
- bug:['馬達不動：跳帽被拔掉、GND 沒有共地，或電源供應器沒有開輸出。','只往一個方向轉：IN1 或 IN2 插錯腳位。','抖動但是不轉：SPEED 太小。','電流頂到限流：立刻關電源，檢查有沒有短路。','接了右馬達卻不會動：這是正常的，本實驗的程式固定不讓右馬達轉。','上傳或重開機時馬達抽動一下：先關馬達電源再上傳。'],wg:wMotor,fname:'馬達',need:1},
-{id:'e4',name:'LAB04 雙馬達',goal:'把動作寫成函式，組合出前進、後退、左轉、右轉、停止。',news:['forward','backward','turnLeft','turnRight','stopMotor'],own:'lrs',
- why:['函式（function）是把一組指令取一個名字，需要時呼叫名字即可。例如：forward() 代表「兩顆馬達都往前轉」。','函式只決定馬達怎麼轉，轉多久由 loop() 裡的 delay() 決定。','轉彎的原理是左右馬達轉向相反：左轉時左馬達往後、右馬達往前。'],
- wire:[OFF,'保留 LAB03 的接線，再加右馬達：接 OUT3、OUT4，IN3 接 33、IN4 接 32。','還不裝電池，使用電源供應器 7.4 V、限流 1 A。','先插 USB、上傳程式，再開電源供應器。做完先關電源供應器，再拔 USB。'],prog:()=>CIR.fns(),
- ok:['依序做出前進、右轉、左轉、後退、停止，每個動作之間先停一下。','能說出五個動作中，四支控制腳各是多少。'],
- task:['照做：對照左邊的表格，確認五個動作都正確。LAB03 改過 L_DIR 的，這裡要改成一樣。','預測再改：在紙上畫一條路線（例如直走、右轉、直走），再修改 loop() 裡的順序與 delay()，看看和畫的是否相同。','自己寫：完成下面的 turnBack()，讓機器人原地迴轉；再把速度改成函式的參數。'],stub:'void turnBack() {\n  // 1. 兩顆馬達要怎麼轉，才會在原地迴轉？\n\n  // 2. 要轉多久？先猜一個數字，再實測修改\n\n  // 3. 迴轉之後要做什麼？\n\n}',
- bug:['左右相反：左、右馬達接到對方的端子，兩顆馬達的線互換。','直走會偏：兩顆馬達的轉速不同，把 SPEED 拆成左、右兩個數字分別調整。','一直轉不停：忘了呼叫 stopMotor()。'],wg:wFn,fname:'前後左右',need:1},
-{id:'e5',name:'LAB05 手機遙控',goal:'說明手機與主控板如何透過 Wi-Fi 傳送指令，並完成五個動作的遙控。',fname:'遙控',need:1,faces:[
- {tab:'A　網路連線測試',note:'目的：認識 IP 位址，用手機打開主控板提供的網頁。不接馬達。教室的 Wi-Fi 不能使用時可以略過 A，直接做 B，不影響驗收。',news:['WiFi.begin','WiFi.localIP','web.on'],
-  why:['IP 位址是裝置在網路上的編號，例如 192.168.1.23。手機要知道主控板的 IP，才能打開它的網頁。','主控板連上教室的 2.4 GHz 無線網路後，會在監控窗印出自己的 IP。','手機和主控板必須連到同一個網路。'],
-  wire:['主控板只接電腦的 USB，馬達不接。'],prog:()=>CIR.sta(),
-  ok:['監控窗印出網址，手機輸入後看到「手機連到主控板了」。'],
-  task:['照做：把 Wi-Fi 名稱和密碼換成教室的，上傳後查看監控窗。','預測再改：把網頁上的「手機連到主控板了」換成你們的組名，先說出要改哪一行。'],
-  bug:['查不到 IP：監控窗右下角選 115200，按主控板的 EN 鍵重新開機。','一直連不上：ESP32 只能連 2.4 GHz；需要網頁登入的校園網路也連不上。','手機打不開：手機和主控板不在同一個網路，或學校網路不允許裝置互連，改做 B。','Wi-Fi 名稱和密碼只寫在自己的程式裡，不存進設計檔，也不要貼到公開的地方。'],
+ ok:['LED 慢慢變亮，再慢慢變暗。','監控窗的數字先增加，再減少。'],
+ task:['照做：上傳，對照亮度和數字。','預測再改：最亮改成 127。先猜，再拉滑桿確認。','自己寫：兩顆 LED，一顆變亮、一顆變暗。'],
+ bug:[['找不到 ledcAttach','ESP32 套件更新到 3.x'],['ledcSetup 不能用','那是 2.x 的舊寫法'],['LED 沒變化','34 到 39 號腳只能輸入，換一支腳']],wg:wPwm,fname:'呼吸燈',need:0},
+{id:'e3',name:'LAB03 單顆馬達',sub:'方向與速度',news:['leftMotor','Serial.printf'],own:'ls',
+ why:[['為什麼要驅動模組','主控板的電流太小，推不動馬達。'],['方向','IN1 送 PWM 往前，IN2 送 PWM 往後。'],['速度','數字越大越快，兩支都是 0 就停。']],
+ wire:[OFF,'GND 對 GND，IN1 接 27，IN2 接 26。','左馬達接 OUT1、OUT2，馬達固定好。','插 USB，先上傳程式。','開電源供應器：7.4 V、限流 1 A。','做完先關電源，再拔 USB。'],prog:()=>CIR.one(),
+ ok:['前進 2 秒、停、後退 2 秒、停。','說得出前進時哪支腳在送 PWM。'],
+ task:['照做：方向和監控窗相反，就把 L_DIR 改成 -1。','預測再改：還轉得動的最小 SPEED 是多少？','自己寫：慢慢加速，再慢慢停下。'],
+ bug:[['馬達不動','查跳帽、GND 共地、電源輸出'],['只往一邊轉','IN1 或 IN2 插錯腳'],['抖動不轉','SPEED 太小'],['電流頂到 1 A','馬上關電源，查短路'],['右馬達不動','正常，這次只用左馬達'],['上傳時抽動','先關馬達電源再上傳']],wg:wMotor,fname:'馬達',need:1},
+{id:'e4',name:'LAB04 雙馬達',sub:'把動作寫成函式',news:['forward','backward','turnLeft','turnRight','stopMotor'],own:'lrs',
+ why:[['函式','一組指令取一個名字，叫名字就會做。'],['轉彎','兩顆馬達轉相反方向，就會原地轉。'],['走多久','由 loop 裡的 delay 決定。']],
+ wire:[OFF,'保留 LAB03 的線。','右馬達接 OUT3、OUT4，IN3 接 33，IN4 接 32。','插 USB，先上傳程式。','開電源供應器：7.4 V、限流 1 A。','做完先關電源，再拔 USB。'],prog:()=>CIR.fns(),
+ ok:['依序前進、右轉、左轉、後退、停止。','說得出每個動作，四支腳各是多少。'],
+ task:['照做：對照表格，五個動作都對。','預測再改：先在紙上畫路線，再改 loop 的順序。','自己寫：完成 turnBack()，原地迴轉。'],stub:'void turnBack() {\n  // 1. 兩顆馬達怎麼轉？\n\n  // 2. 轉多久？先猜，再實測\n\n  // 3. 轉完要做什麼？\n\n}',
+ bug:[['左右相反','左、右馬達接反了，兩顆互換'],['直走會偏','左、右用不同的 SPEED'],['停不下來','忘了叫 stopMotor()']],wg:wFn,fname:'前後左右',need:1},
+{id:'e5',name:'LAB05 手機遙控',sub:'用手機網頁控制',fname:'遙控',need:1,faces:[
+ {tab:'A 段',head:'先連教室 Wi-Fi（可略過）',news:['WiFi.begin','WiFi.localIP','web.on'],
+  why:[['IP 位址','裝置在網路上的門牌，例如 192.168.1.23。'],['同一個網路','手機和主控板要連同一個 Wi-Fi。'],['連不上教室網路','直接做 B 段，不影響驗收。']],
+  wire:['只接電腦的 USB，馬達不接。','程式填教室 Wi-Fi 的名稱、密碼。','上傳，看監控窗印出的網址。','手機打開那個網址。'],prog:()=>CIR.sta(),
+  bug:[['沒印出 IP','鮑率選 115200，按 EN 重開'],['一直連不上','只能連 2.4 GHz；要登入的校園網路不行'],['手機打不開','不同網路，或學校擋裝置互連，改做 B']],
   mon:'範例（你的 IP 會不一樣）\n連線中......\n手機瀏覽器輸入 http://192.168.1.23'},
- {tab:'B　手機網頁遙控',note:'目的：手機連上機器人自己的 Wi-Fi，打開 192.168.4.1，控制五個動作。',news:['WiFi.softAP','drive','stopIfLost'],own:'lrs',name:1,
-  why:['主控板自己建立一個 Wi-Fi，手機直接連上，不需要教室的網路。','網頁每 0.15 秒送出一次目前按的鍵，主控板收到後改變四支控制腳的輸出。','超過 0.8 秒沒有收到指令，程式就自動停止。這是避免機器人失控的保護。'],
-  wire:[OFF,'接線和 LAB04 相同。機器人架高，還沒裝機身就把馬達固定在桌上。',...CIR.POWER.on.slice(1).map((x,i)=>`開機 ${i+1}：${x}`),...CIR.POWER.off.map((x,i)=>`關機 ${i+1}：${x}`),CIR.POWER.stop],prog:()=>CIR.wifi({name:$('i-name').value||'HEX-01'}),
-  ok:['前進、後退、左轉、右轉、停止都正確。','關掉手機的 Wi-Fi，馬達會自己停止。'],
-  task:['照做：照「手機連線」頁一步一步完成連線。','預測再改：把機器人的 Wi-Fi 名稱改成組別代號，先說出手機的哪個畫面會跟著改變。','量測：記錄「關掉手機 Wi-Fi 到馬達停止」的秒數，測 3 次，算出平均。'],
-  bug:['手機顯示「沒有網路」：這是正常的，選擇繼續使用。','連到別組的機器人：每組的名稱要不一樣。','網頁打不開：關掉行動數據，再輸入一次 192.168.4.1。','按了不動：確認馬達電源已開、跳帽都在。'],wg:wRemote,go:['照步驟連線：到「手機連線」頁',()=>H.go('prog','ph')]}]},
-{id:'e6',name:'LAB06 AI 輔助',goal:'清楚說明需求，看懂 AI 修改的程式，並自己驗證結果。',fname:'AI改程式',need:1,
- why:['生成式 AI 可以協助修改程式，但是它看不到你的接線。提問時要說清楚硬體、腳位、想要的結果，以及不能改動的部分。','先寫下「怎樣算成功」，再提問。例如：前進時 LED 亮，其他動作時 LED 滅。','AI 修改後要自己看懂。看不懂的地方，請它逐行說明。'],
- wire:['接線不變。新增零件時，先關電源、拔 USB。'],prog:null,
- steps:['寫下要改什麼，以及怎樣算成功。','複製左邊的提示詞，後面貼上自己的程式。','比較前後，找出改了哪幾行。','編譯。有紅字就把整段貼回去問。','機器人架高，照開機順序測試。','重新測試原本的五個動作和斷線停車。'],
- ok:['至少完成一項功能，實際可以使用。','說得出 AI 改了哪三行，以及怎麼確認它改對了。','五個基本動作和斷線停車重新測試通過。'],
- task:['前進時亮燈：LED 接 18 號腳。','修改遙控頁的外觀或按鈕。','增加一個組合動作，例如前進再迴轉。','自己提案。想做夾爪的，到「夾爪」頁。'],
- bug:['AI 給了舊寫法（ledcSetup）：說明使用的是 esp32 套件 3.x 版。','AI 改了腳位：在提示詞強調不能改動腳位。','編譯失敗：把完整的紅字貼回去，不要只寫「失敗了」。','貼程式之前，先把 Wi-Fi 密碼換成假的；不要貼姓名、座號。'],wg:wPrompt}];
+ {tab:'B 段',head:'機器人自己開 Wi-Fi',news:['WiFi.softAP','drive','stopIfLost'],own:'lrs',name:1,
+  why:[['大家都是 192.168.4.1','每台機器人都是自己的小網路，互不干擾。先連對 Wi-Fi 名稱就好。'],['CHANNEL','同一間教室分開用 1、6、11，比較不會卡。'],['斷線就停','0.8 秒沒收到指令，馬達自己停。']],
+  wire:['接線和 LAB04 相同，機器人架高。','改 NAME、PASS、CHANNEL，再上傳。','手機連上自己組的 Wi-Fi。','瀏覽器打開 192.168.4.1。','最後才開馬達電源。'],prog:()=>CIR.wifi({name:$('i-name').value||'HEX-01'}),
+  ok:['五個動作都正確。','關掉手機 Wi-Fi，馬達自己停。'],
+  task:['照做：照「手機連線」頁，一步一步連上。','預測再改：改 Wi-Fi 名稱，手機哪裡會變？','量測：關掉手機 Wi-Fi 到馬達停，測 3 次平均。'],
+  bug:[['顯示沒有網路','正常，選「繼續使用」'],['連到別組','每組的 NAME 要不同'],['網頁打不開','關掉行動數據，再輸入一次'],['按了不動','查馬達電源、跳帽']],wg:wRemote,go:['到「手機連線」',()=>H.go('prog','ph')]}]},
+{id:'e6',name:'LAB06 AI 輔助',sub:'請 AI 幫忙改程式',fname:'AI改程式',need:1,
+ why:[['先說清楚','硬體、腳位、想要的結果、不能改的地方。'],['先定成功','例如：前進時燈亮，其他時候燈滅。'],['自己看懂','看不懂的行，請它逐行說明。']],prog:null,
+ steps:['寫下要改什麼、怎樣算成功。','複製提示詞，後面貼上程式。','找出 AI 改了哪幾行。','編譯。有紅字，整段貼回去問。','機器人架高，照順序開機。','五個動作和斷線停車再測一次。'],
+ ok:['至少一項新功能，真的能用。','說得出 AI 改了哪三行。','五個動作、斷線停車都還正常。'],
+ task:['前進時亮燈：LED 接 18 號腳。','換遙控頁的外觀。','加一個組合動作，例如前進再迴轉。','自己想一個。想做夾爪，看「進階」。'],
+ bug:[['給了 ledcSetup','告訴它用的是 esp32 套件 3.x'],['改了腳位','提示詞寫明「不能改腳位」'],['編譯失敗','貼完整紅字，不要只說失敗'],['貼程式之前','Wi-Fi 密碼換成假的，不貼姓名座號']],wg:wPrompt}];
 
-/* 一個實驗一頁：左邊是立體接線、即時結果、監控窗；右邊是程式；下面是分頁；最底是固定的驗收列 */
-const TABS=['說明','接線','任務','常見錯誤'];let labNo=0;
-function face(x,f,i){const id=x.id,one=!!x.faces;
+/* 一個實驗是一疊投影片：重點、接線、程式、動手改、驗收。立體接線只有一個舞台，看哪一張就搬到哪一張 */
+const sld=UI.sld,cards=l=>{const g=el('div',l.length===4?'c4':'c3');g.append(...l.map(([t,x])=>{const c=el('div','bcard pad');c.append(el('h3','',t),el('p','',x));return c;}));return g;},flow=l=>{const o=el('ol','flow');o.append(...l.map(t=>el('li','',t)));return o;},slot=(b,...n)=>{const w=el('div','labbox'),q=el('div','simslot');if(b!=null)q.dataset.b=b;w.append(q,...n);return w;},bugs=l=>BASICS.table(['現象','怎麼辦'],l,'cmds');
+function face(x,f,k){const id=x.id,one=!x.faces,T=(t,...n)=>sld((one?'':f.tab+'　')+t,...n),S=[],has=SIM.has(id);
  const base=()=>f.prog?CIR.mine(f.prog()):'';let ch=t=>t;const pre=f.prog?code(base(),f.news||[]):null,fresh=()=>pre?.put(ch(base()));
  const mon=el('pre','labmon');mon.setAttribute('aria-label','序列埠監控窗');const lines=[];
- CTX={sim:o=>SIM.set(id,o),log:t=>{lines.push(t);if(lines.length>7)lines.shift();mon.textContent=lines.join('\n');mon.scrollTop=mon.scrollHeight;},code:fn=>{ch=fn;fresh();}};
- const wg=f.wg?f.wg():null,mh=el('div','labmh');if(f.mon)mon.textContent=f.mon;mh.append(el('b','','序列埠監控窗'),el('span','lsub',f.mon?'範例':'115200 鮑率，和真的主控板印出的字相同'));
- const L=[];if(!one&&(id==='e1'||id==='e2'))L.push(figLed());else if(id==='e3')L.push(figMotor(false));else if(id==='e4'||f.wg===wRemote)L.push(figMotor(true));if(wg)L.push(wg);
- const right=el('div','labr');if(pre){const ph=el('div','labph'),cp=btn('複製程式',b=>UI.copy(pre.src,b));ph.append(el('h3','','程式'),cp);right.append(ph,pre,el('p','lsub','底色標記的是這次新學的指令。'));if(f.own)right.append(UI.own(f.own));if(f.own)UI.onOwn(fresh);if(f.name)$('i-name').addEventListener('input',fresh);}
- if(f.steps){const o=el('ol','flow');o.append(...f.steps.map(t=>el('li','',t)));right.append(sec('步驟',o));}
- if(f.go){const r=el('div','row');r.append(btn(...f.go));right.append(r);}
- const bar=el('div','labtabs'),panes=[],no=++labNo;bar.setAttribute('role','tablist');bar.setAttribute('aria-label','實驗內容');
- const task=el('ol','tasks');task.append(...f.task.map((t,k)=>{const m=t.match(/^(照做|預測再改|自己寫|量測)：(.*)$/),li=el('li');if(m)li.append(el('b','',m[1]),m[2]);else li.append(t);return li;}));
- const own=[el('h3','','驗收標準'),ul(f.ok)];
- const B=[grid(sec('說明',ul(f.why)),sec('驗收標準',ul(f.ok))),grid(sec('接線',ul(f.wire)),...(id==='e1'||id==='e2'?[]:[(()=>{const s=sec('不確定時'),r=el('div','row');r.append(btn('看「馬達接線」',()=>H.go('lab','wire')),btn('看「認識電路板」',()=>H.go('basic','pins')));s.append(r);return s;})()])),grid(sec(id==='e6'?'選一項完成':'任務',id==='e6'?ul(f.task):task),f.stub?sec('空的函式骨架',(()=>{const w=el('div'),p=code(f.stub);w.append(p,btn('複製骨架',b=>UI.copy(f.stub,b)));return w;})()):sec('',...own)),sec('常見錯誤',ul(f.bug))];
- const show=(k,foc)=>{[...bar.children].forEach((b,j)=>{b.classList.toggle('on',j===k);b.setAttribute('aria-selected',j===k);b.tabIndex=j===k?0:-1;if(foc&&j===k)b.focus();});panes.forEach((p,j)=>p.hidden=j!==k);};
- TABS.forEach((t,k)=>{const b=btn(t,()=>show(k),'labtab'),p=el('div','labpane');b.setAttribute('role','tab');b.id=`lt${no}-${k}`;b.setAttribute('aria-controls',p.id=`lp${no}-${k}`);b.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();show((k+d+4)%4,1);}};bar.append(b);p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby',b.id);p.append(B[k]);panes.push(p);});show(0);
- const low=el('div','lablow');low.append(bar,...panes);
- return{L,mon:id==='e6'||f.wg===wRemote?[]:[mh,mon],right,low,start:()=>wg?.start?.(),reset:()=>show(0)};}
-function expArt(x,i){const a=art(x.id),lead=el('div','lablead'),tools=el('div','row');a.classList.add('lab');
- tools.append(btn('每堂快速檢查',()=>window.popup('每堂快速檢查',UI.quick())),btn('這一節領什麼',()=>H.need(x.need)));lead.append(el('h2','',x.name),tools);a.append(lead,BASICS.goal(x.goal));
- const box=el('div','labbox');if(SIM.has(x.id))box.append(el('div','simslot'));const left=el('div','labl'),right=el('div'),low=el('div'),g=el('div','labx');left.append(box);g.append(left,right);
- const F=(x.faces||[x]).map(f=>face(x,f,i));let note=null;
- F.forEach(f=>{const l=el('div','facel');l.append(...f.L);f.l=l;box.append(l);const m=el('div','facem');m.append(...f.mon);f.m=m;left.append(m);right.append(f.right);low.append(f.low);});
- const pick=k=>{F.forEach((f,j)=>{for(const e of[f.l,f.m,f.right,f.low])e.hidden=j!==k;});if(note){note.textContent=x.faces[k].note;SIM.set('e5',{b:k});if(k)F[k].start();}};
- if(x.faces){note=el('p','');const s=BASICS.seg('LAB05 的兩段',x.faces.map(f=>f.tab),pick);a.append(s,note);box.append(el('p','lsub nosim','這台電腦不能顯示立體圖。照下方「接線」分頁操作，程式看右邊。'));s.pick(0);}else{pick(0);if(!box.querySelector('.simslot')&&!x.wg)box.append(el('p','lsub nosim','看右邊的程式和結果。'));}
- const bar=el('div','okbar'),l=el('label','okrow'),c=el('input');c.type='checkbox';c.dataset.k=key(i);c.onchange=()=>{H.mark(key(i),c.checked);api.sync();};l.append(c,el('span','','我做到了，程式和影片都交了（學生自評，老師會抽查）'));bar.append(l,el('small','redo no',''),el('small','',`影片 3 到 5 秒，檔名：${x.fname}＋班級座號；程式存成 txt 一起交。`));
- a.append(g,low,bar);return a;}
+ CTX={sim:o=>SIM.set(id,o),log:t=>{lines.push(t);if(lines.length>5)lines.shift();mon.textContent=lines.join('\n');mon.scrollTop=mon.scrollHeight;},code:fn=>{ch=fn;fresh();}};
+ const wg=f.wg?f.wg():null;if(f.mon)mon.textContent=f.mon;
+ S.push(T(f.head||x.sub,...(x.tools?[x.tools]:[]),cards(f.why)));
+ if(f.way)S.push(T('LED 長腳接正，短腳接負',(()=>{const g=el('div','pw2');g.append(UI.ledWay(),el('div','col'));g.lastChild.append(el('p','big2','長腳插電阻那一排，短腳接 GND。'),el('p','','插反不會亮，也不會壞。轉半圈再插。'));return g;})()));
+ if(f.wire){const g=el('div','labx wire'),r=el('div','labr');r.append(flow(f.wire));if(id!=='e1'&&id!=='e2'&&k!==0||id==='e3'||id==='e4'){const q=el('div','row');q.append(btn('看「馬達接線」',()=>H.go('lab','wire')));if(f.go)q.append(btn(...f.go));r.append(q);}
+  g.append(slot(one?null:k,...(id==='e1'||id==='e2'?[figLed()]:id==='e3'?[figMotor(false)]:id==='e4'||k?[figMotor(true)]:[el('p','lsub nosim','這台電腦不能顯示立體圖，照右邊的步驟做。')])),r);S.push(T('接線',g));}
+ if(pre){const g=el('div','labx prog'),l=el('div','labl'),r=el('div','labr'),cp=btn('複製程式',b=>UI.copy(pre.src,b),'next');cp.classList.add('cpy');l.append(pre);r.append(cp);if(has)r.append(slot(one?null:k));if(wg)r.append(wg);if(f.wg!==wRemote&&f.wg!==wFn){const m=el('div','facem');m.append(el('b','labmh',f.mon?'監控窗（範例）':'監控窗'),mon);r.append(m);}
+  if(f.own){l.append(UI.own(f.own));UI.onOwn(fresh);}if(f.name)$('i-name').addEventListener('input',fresh);g.append(l,r);S.push(T('程式',g));}
+ if(f.steps){const g=el('div','labx');const r=el('div','labr');r.append(flow(f.steps));g.append(r,wg);S.push(T('六個步驟',g));}
+ if(!f.task)S.push(T('出錯了',bugs(f.bug)));
+ else{const g=el('div','pt2'),l=el('div','col'),r=el('div','col'),t=el(id==='e6'?'ul':'ol','tasks');t.append(...f.task.map(t=>{const m=t.match(/^(照做|預測再改|自己寫|量測)：(.*)$/),li=el('li');if(m)li.append(el('b','',m[1]),m[2]);else li.append(t);return li;}));l.append(t);
+  if(f.stub){const p=code(f.stub);l.append(p,btn('複製骨架',b=>UI.copy(f.stub,b)));}r.append(el('h3','','出錯了'),bugs(f.bug));g.append(l,r);S.push(T(id==='e6'?'選一項做':'動手改',g));}
+ return{S,ok:f.ok,start:()=>wg?.start?.()};}
+function expArt(x,i){const a=art(x.id);a.classList.add('lab');const tools=el('div','row');tools.append(btn('快速檢查',()=>window.popup('每堂快速檢查',UI.quick())),btn('這一節領什麼',()=>H.need(x.need)));x.tools=tools;
+ const F=(x.faces||[x]).map((f,k)=>{const r=face(x,f,k);x.tools=null;return r;});for(const f of F)a.append(...f.S);
+ const bar=el('div','okbar'),l=el('label','okrow'),c=el('input');c.type='checkbox';c.dataset.k=key(i);c.onchange=()=>{H.mark(key(i),c.checked);api.sync();};l.append(c,el('span','','我們做到了'));bar.append(l,el('small','redo no',''),el('small','','學生自評，老師會抽查。'));
+ const g=el('div','c3 okc');g.append(...F[F.length-1].ok.map(t=>{const d=el('div','bcard pad');d.append(el('p','',t));return d;}));
+ a.append(sld('驗收：這幾項都做到',g,cards([['影片','3 到 5 秒，檔名：'+x.fname+'＋班級座號。'],['程式',x.id==='e6'?'改好的程式存成 txt，一起交。':'存成 txt，檔名相同，一起交。']]),bar));
+ /* 換到 LAB05 的哪一段，立體接線跟著換 */if(x.faces)F[1].start();return a;}
 
 /* ---------- 成果 ---------- */
 /* 評分只有這一份：活動說明和成果驗收都從這裡讀 */const SCORE=[['遙控五個動作','60','基本功能：前進、後退、左轉、右轉、停止，每項都要做到。'],['跑完賽道一圈','20','在老師公布的時間內跑完一圈。'],['造型與延伸功能','最多 20','外觀、LED、蜂鳴器、夾爪、AI 自主功能。'],['競賽前三名','另外加分','由老師決定。']];
@@ -170,33 +161,27 @@ const score=()=>{const u=el('ul','score');for(const[n,v,t]of SCORE){const l=el('
 const chk=(l)=>{const u=el('ul','chk'),n=el('b','lsub');const up=()=>n.textContent=`${u.querySelectorAll('input:checked').length}／${l.length}`;for(const t of l){const li=el('li'),lb=el('label'),c=el('input');c.type='checkbox';c.onchange=up;lb.append(c,el('span','',t));li.append(lb);u.append(li);}up();return[u,n,()=>{for(const c of u.querySelectorAll('input'))c.checked=false;up();}];};
 const ACTS=[['F','前進','兩側都往前轉，機器人直走'],['B','後退','兩側都往後轉'],['L','左轉','左側往後、右側往前'],['R','右轉','左側往前、右側往後'],['S','停止','按下後立刻停住']];
 const END=[
-['final','設計定案與匯出',()=>art('final',BASICS.goal('從比較過的方案中選出一組，用數據說明理由，並匯出設計檔。'),
- (()=>{const g=el('div','pt2'),s1=el('section'),s2=el('section');s1.append(el('h2','','1　選擇方案'),el('p','lsub','沒有標準答案。依照你們最重視的條件選擇：速度、穩定、爬坡能力或好製作。'),(()=>{const d=el('div','cards');d.id='fn-set';return d;})(),(()=>{const r=el('div','row');r.append(btn('再看一次「三組方案比較」',()=>H.go('ana','trio')));return r;})());
- const ta=(id,t,ph)=>{const l=el('label','fta'),x=el('textarea');x.id=id;x.rows=3;x.maxLength=150;x.placeholder=ph;l.append(el('span','',t),x);return l;};s2.append(el('h2','','2　說明理由'),ta('fn-why','為什麼選這一組？引用一個數據。','例：A 組走 1 公尺比 B 組快 4 秒，而且安全係數都大於 3。'),ta('fn-lose','放棄了什麼？','例：抬腳高度比 C 組少 6 mm，過減速條比較吃力。'),(()=>{const r=el('div','row'),b=btn('記到改良紀錄',()=>H.finLog());b.id='fn-log';const m=el('small');m.id='fn-say';m.setAttribute('role','status');r.append(b,m);return r;})());g.append(s1,s2);return g;})(),
- (()=>{const s=sec('3　健檢，然後匯出'),u=el('ul','stl'),r=el('div','row'),b=btn('匯出設計',()=>$('export').click(),'next');u.id='fn-ck';b.id='fn-out';r.append(b,btn('去「設計健檢」',()=>H.go('check')));s.append(u,r,el('p','lsub','健檢全部通過並匯出，才算定案。匯出後如果又改了尺寸，要重新定案，製作也要照新的零件表。'));return s;})())],
-['func','基本功能驗收',()=>art('func',BASICS.goal('依照安全順序，驗證五個基本動作都正確。'),
- grid(sec('測試前：不通電',...(()=>{const[u,n]=chk(['接線和「馬達接線」的對照表一致。','螺絲、螺帽沒有鬆脫。','用手轉曲柄一圈，沒有卡住。','電池的正負極方向正確。']);return[u,n];})()),sec('測試前：架高通電',...(()=>{const[u,n]=chk(['機器人架高，腳不碰桌面。',...CIR.POWER.on.slice(1),'關掉手機 Wi-Fi 或藍牙，馬達會自己停止。']);return[u,n,el('p','lsub',CIR.POWER.stop)];})())),
- sec('五個基本動作',el('p','','放到地面上測試。每個動作連續做對 2 次，才可以打勾。學生自評，老師驗收。'),(()=>{const u=el('ul','chk big');u.id='fc';for(const[k,n,s]of ACTS){const li=el('li'),l=el('label'),c=el('input'),t=el('span');c.type='checkbox';c.dataset.f=k;c.onchange=()=>H.func(k,c.checked);t.append(el('b','',n),el('small','',s));l.append(c,t);li.append(l);u.append(li);}return u;})(),(()=>{const p=el('p');p.id='fc-s';p.setAttribute('role','status');return p;})()),
- sec('收工時',ul(CIR.POWER.off)))],
-['race','賽道實測',()=>art('race',BASICS.goal('在實際賽道上測試 3 次，記錄時間、碰撞次數與是否完成。'),
- grid(sec('怎麼測',ul(['先完成「基本功能驗收」，再上賽道。','從起點出發，碼表計時；碰到擋板或離開路線都算一次碰撞。','同一台、同一條路線跑 3 次，中間不修改設計。','電池電壓會影響速度，三次都用充飽的電池。'])),sec('和模擬比較',el('p','','「賽道模擬」的時間是模型計算，假設地面不打滑、兩顆馬達一樣快。實測通常比較慢，差異就是分析的重點。'),(()=>{const r=el('div','row');r.append(btn('看「賽道模擬」',()=>H.go('track')));return r;})())),
- sec('三次紀錄',(()=>{const t=el('table','ltb rin'),h=el('tr');t.id='rc3';for(const x of['','時間（秒）','碰撞（次）','跑完一圈'])h.append(el('th','',x));t.append(h);for(let i=1;i<=3;i++){const r=el('tr');r.append(el('th','',`第 ${i} 次`));for(const n of['時間','碰撞']){const d=el('td'),x=el('input');x.type='number';x.min=0;x.max=9999;x.step=n==='時間'?'any':1;x.inputMode='decimal';x.setAttribute('aria-label',`第 ${i} 次${n}`);d.append(x);r.append(d);}const d=el('td'),l=el('label','okrow'),c=el('input');c.type='checkbox';l.append(c,'完成');d.append(l);r.append(d);t.append(r);}return t;})(),(()=>{const r=el('div','row'),b=btn('記到改良紀錄',()=>H.raceLog()),m=el('small');b.id='rc3-log';m.id='rc3-say';m.setAttribute('role','status');r.append(b,m);return r;})(),el('p','lsub','這張表不會存檔，按「記到改良紀錄」才會跟著設計檔保存。')))],
-['show','成果驗收與競賽',()=>art('show',BASICS.goal('知道評分標準與競賽規則，完成成果驗收。'),sec('評分標準',table(['項目','分數','看什麼'],SCORE.map(q=>[q[0],q[1],q[2]]))),
- grid(sec('競賽規則',ul(['各組使用自己製作的機器人，手機遙控。','從起點出發，繞完一圈回到終點。時間限制由老師公布。','比賽中機器人卡住時，照老師的指示處理。','競賽開始前先完成「基本功能驗收」。'])),sec('觀看比賽',el('p','','對戰平台可以用各組的設計檔模擬比賽，也可以用於實體賽計時。'),(()=>{const l=el('a','btn','打開對戰平台');l.href='battle/index.html';l.target='_blank';l.rel='noopener';if(window.claude)l.href='https://denden1220-dot.github.io/hexapod/battle/';const r=el('div','row');r.append(l);return r;})())))],
-['hand','繳交與拍攝',()=>art('hand',BASICS.goal('依規定繳交程式、影片與照片。'),
- grid(sec('每次上課',ul(['程式存成 txt，檔名：功能＋班級座號，例如「前後左右00000」。','錄 3 到 5 秒的動作影片，檔名規則相同。','下課前上傳到老師公布的雲端資料夾。'])),
-  sec('期末影片與照片：拍攝前自檢',...(()=>{const[u,n]=chk(['拍得到班級和組別。','拍得到手機的遙控畫面。','五個動作都有：前進、後退、左轉、右轉、停止。','背景乾淨，機器人完整入鏡，多拍幾張。']);return[u,n];})())),
- el('p','lsub','期限和雲端網址由老師公布。'))],
-['grip','夾爪',()=>art('grip',BASICS.goal('用獨立的 5 V 電源驅動伺服馬達，並用角度控制夾爪開合。'),el('p','lsub','選做。沒有做不影響過關；先確定機器人能遙控五個動作，再裝夾爪。目標是遙控前進，夾住牛奶罐後退回。'),
- (()=>{const g=el('div','labx');g.append((()=>{const b=el('div','labbox');b.append(el('div','simslot'),wServo());return b;})(),(()=>{const r=el('div','labr'),ph=el('div','labph'),p=code(CIR.servo(),['servoAngle','map','constrain']);ph.append(el('h3','','測試程式'),btn('複製程式',b=>UI.copy(CIR.servo(),b)));r.append(ph,p);return r;})());return g;})(),
- grid(sec('供電與接線順序',(()=>{const o=el('ol','flow');o.append(...['全部斷電：關馬達電池、關主控板、拔 USB。伺服馬達先不要接。','降壓模組的輸入接馬達電池：紅線到 IN＋，黑線到 IN－。','打開馬達電池，用電表量降壓模組的輸出（OUT＋、OUT－）。','確認約 5 V。本專題使用固定輸出 5 V 的模組，只需要量，不需要調整；量到的不是約 5 V 就不要接，換一顆模組。','關掉馬達電池。','接伺服馬達：紅線到 OUT＋，棕線到 OUT－，訊號線（橘或黃）到主控板 13 號腳；OUT－ 再接主控板的 GND，完成共地。','對照一次，再依序開主控板、馬達電池。'].map(t=>el('li','',t)));return o;})(),el('p','','伺服馬達不可以接主控板的 3V3：電流不足，主控板會重新開機。電池的 7.4 V 也不可以直接接，會燒毀伺服馬達。')),
-  sec('安裝',ul(['螺絲由下往上鎖，伺服馬達的軸靠外側。','齒輪軸使用一般螺帽；其他會活動的地方使用防鬆螺帽，鎖到微鬆。','兩側先用膠帶固定，確定能走也能夾，再用瞬間膠黏住。']),el('h2','','常見錯誤'),ul(['角度大可以、角度小不行：降壓模組輸出不足，檢查電池電量與接線。','伺服馬達一直抖動：GND 沒有共地。','轉到兩端時嗡嗡叫：角度已經到底，把程式的 0、180 改成 15、165。','主控板重新開機：伺服馬達的電源要接降壓模組，不要從主控板取電。']))))],
-['peer','互評與心得',()=>{const a=art('peer',BASICS.goal('依據事實評價組員的貢獻，並反思自己的學習。')),t=table(['組員','機電','設計','製作','紀錄','合計'],[1,2,3,4].map(n=>['','','','','','']));
- a.append(sec('組內互評表',el('p','lsub','配分由老師公布。空白列印，填完交給老師，不存進設計檔。'),t),
- sec('心得',el('p','','寫 50 個字以上：這次最難的是什麼？你們怎麼解決？'),(()=>{const x=el('textarea');x.rows=4;x.maxLength=400;x.setAttribute('aria-label','心得');const n=el('small','','0 字');n.setAttribute('role','status');x.oninput=()=>{const k=x.value.replace(/\s/g,'').length;n.textContent=k>=50?`${k} 字，已達標`:`${k} 字，還差 ${50-k} 字`;n.className=k>=50?'good':'';};const d=el('div','col'),r=el('div','row');r.append(btn('複製心得',b=>UI.copy(x.value,b)),btn('列印互評表',()=>window.print()));d.append(x,n,r,el('p','lsub','重新整理網頁就會消失，寫完請自己複製或列印。不要在這裡輸入姓名、座號。'));return d;})()));return a;}],
-['back','回收與清點',()=>art('back',BASICS.goal('完成歸還、清點與場地整理。'),
- grid(sec('一定要還',ul(['18650 充電電池，共 3 顆。','借用的工具與電源供應器。','筆電、平板照號碼歸位充電。'])),sec('可以帶走',ul(['主控板、馬達驅動模組、馬達。','機身與杜邦線。','兩節與單節電池盒照老師的規定處理。']))),
- sec('離場確認',...(()=>{const[u,n]=chk(['作品照片、影片和程式都已上傳。','互評表和心得已經繳交，設計檔已經匯出。','桌面、地面清理乾淨，電源都關閉。']);return[u,n];})()))]
+['final','設計定案與匯出',()=>{const ta=(id,t,ph)=>{const l=el('label','fta'),x=el('textarea');x.id=id;x.rows=3;x.maxLength=150;x.placeholder=ph;l.append(el('span','',t),x);return l;},row=(...n)=>{const r=el('div','row');r.append(...n);return r;};
+ return art('final',sld('1　選一組方案',(()=>{const d=el('div','cards');d.id='fn-set';return d;})(),row(btn('再比一次三組',()=>H.go('ana','trio')))),
+ sld('2　說明理由',(()=>{const g=el('div','pt2');g.append(ta('fn-why','為什麼選它？引用一個數據。','例：A 組走 1 公尺比 B 組快 4 秒。'),ta('fn-lose','放棄了什麼？','例：抬腳比 C 組少 6 mm，過減速條較吃力。'));return g;})(),(()=>{const b=btn('記到改良紀錄',()=>H.finLog()),m=el('small');b.id='fn-log';m.id='fn-say';m.setAttribute('role','status');return row(b,m);})()),
+ sld('3　健檢通過，匯出設計檔',(()=>{const u=el('ul','stl');u.id='fn-ck';return u;})(),(()=>{const b=btn('匯出設計',()=>$('export').click(),'next');b.id='fn-out';return row(b,btn('去「設計健檢」',()=>H.go('check')));})(),el('small','','之後改了尺寸，要重新定案、重新匯出。')));}],
+['func','基本功能驗收',()=>art('func',
+ sld('測試前：先不通電，再架高通電',(()=>{const g=el('div','pt2');for(const[t,l]of[['不通電',['接線和對照表一致。','螺絲、螺帽沒有鬆。','手轉曲柄一圈，不卡。','電池正負極正確。']],['架高通電',['腳不碰桌面。',...CIR.POWER.on.slice(1),'關掉手機連線，馬達自己停。']]]){const c=el('div','bcard pad'),[u,n]=chk(l);c.append(el('h3','',t),u,n);g.append(c);}return g;})(),el('small','no',CIR.POWER.stop)),
+ sld('放到地上，每個動作連續做對 2 次',(()=>{const u=el('ul','chk big');u.id='fc';for(const[k,n,s]of ACTS){const li=el('li'),l=el('label'),c=el('input'),t=el('span');c.type='checkbox';c.dataset.f=k;c.onchange=()=>H.func(k,c.checked);t.append(el('b','',n),el('small','',s));l.append(c,t);li.append(l);u.append(li);}return u;})(),(()=>{const p=el('p');p.id='fc-s';p.setAttribute('role','status');return p;})(),el('p','',`收工：${CIR.POWER.off.join('')}`)))],
+['race','賽道實測',()=>art('race',
+ sld('同一條路線，跑 3 次',cards([['先驗收','五個動作都通過，再上賽道。'],['計時','從起點開始。碰到擋板算一次碰撞。'],['條件相同','同一台、充飽電，中間不改設計。'],['比模擬慢','正常。差在地面打滑、馬達快慢。']]),(()=>{const r=el('div','row');r.append(btn('看「賽道模擬」',()=>H.go('track')));return r;})()),
+ sld('三次紀錄',(()=>{const t=el('table','ltb rin'),h=el('tr');t.id='rc3';for(const x of['','時間（秒）','碰撞（次）','跑完一圈'])h.append(el('th','',x));t.append(h);for(let i=1;i<=3;i++){const r=el('tr');r.append(el('th','',`第 ${i} 次`));for(const n of['時間','碰撞']){const d=el('td'),x=el('input');x.type='number';x.min=0;x.max=9999;x.step=n==='時間'?'any':1;x.inputMode='decimal';x.setAttribute('aria-label',`第 ${i} 次${n}`);d.append(x);r.append(d);}const d=el('td'),l=el('label','okrow'),c=el('input');c.type='checkbox';l.append(c,'完成');d.append(l);r.append(d);t.append(r);}return t;})(),(()=>{const r=el('div','row'),b=btn('記到改良紀錄',()=>H.raceLog(),'next'),m=el('small','','這張表不會自己存，要按這個鈕。');b.id='rc3-log';m.id='rc3-say';m.setAttribute('role','status');r.append(b,m);return r;})()))],
+['show','成果競賽',()=>art('show',sld('比賽規則',cards([['用自己的機器人','手機遙控，先通過基本功能驗收。'],['繞一圈回終點','時間限制由老師公布。'],['卡住了','聽老師的指示處理。']]),(()=>{const l=el('a','btn next','打開對戰平台');l.href='battle/index.html';l.target='_blank';l.rel='noopener';if(window.claude)l.href='https://denden1220-dot.github.io/hexapod/battle/';const r=el('div','row');r.append(l,el('small','','計時、排名，也能用設計檔模擬比賽。'));return r;})()),
+ sld('評分標準',BASICS.table(['項目','分數','看什麼'],SCORE.map(q=>[q[0],q[1],q[2]]),'cmds')))],
+['hand','繳交作品',()=>art('hand',sld('拍影片和照片：這四項都要有',...(()=>{const[u,n]=chk(['班級和組別。','手機的遙控畫面。','五個動作：前進、後退、左轉、右轉、停止。','背景乾淨，機器人完整入鏡。']);return[u,n];})(),el('small','','期限和雲端網址由老師公布。')))],
+['peer','互評與心得',()=>{const x=el('textarea'),n=el('small','','0 字'),r=el('div','row');x.rows=6;x.maxLength=400;x.placeholder='這次最難的是什麼？你們怎麼解決？';x.setAttribute('aria-label','心得');n.setAttribute('role','status');x.oninput=()=>{const k=x.value.replace(/\s/g,'').length;n.textContent=k>=50?`${k} 字，已達標`:`${k} 字，還差 ${50-k} 字`;n.className=k>=50?'good':'';};r.append(btn('複製心得',b=>UI.copy(x.value,b),'next'),n);const p=el('div','row');p.append(btn('列印互評表',()=>window.print()),el('small','','配分由老師公布，填完交給老師。'));
+ return art('peer',sld('寫心得，50 字以上',x,r,el('small','','不會存檔，寫完要複製。不要寫姓名、座號。')),sld('組內互評',table(['組員','機電','設計','製作','紀錄','合計'],[1,2,3,4].map(()=>['','','','','',''])),p));}],
+['back','收拾歸還',()=>art('back',sld('還器材、整理、離場',(()=>{const g=el('div','c3');for(const[t,l]of[['一定要還',['18650 充電電池，共 3 顆。','借用的工具、電源供應器。','筆電、平板歸位充電。']],['可以帶走',['主控板、驅動模組、馬達。','機身、杜邦線。','電池盒照老師的規定。']]]){const c=el('div','bcard pad');c.append(el('h3','',t),ul(l));g.append(c);}const c=el('div','bcard pad'),[u,n]=chk(['作品都已上傳。','互評、心得、設計檔都交了。','桌面乾淨，電源都關了。']);c.append(el('h3','','離場確認'),u,n);g.append(c);return g;})()))],
+['grip','夾爪',()=>art('grip',
+ sld('夾爪：夾起牛奶罐，再退回來',cards([['選做','五個動作都能遙控，再來做。'],['伺服馬達','給角度，就轉到那裡停住。'],['另外供電','馬達電池經降壓模組變成 5 V。']])),
+ sld('接線：先量到 5 V，再接伺服馬達',(()=>{const g=el('div','labx wire'),r=el('div','labr');r.append(flow(['全部斷電，拔 USB。伺服馬達先不接。','降壓模組：紅線 IN＋，黑線 IN－。','開馬達電池，電表量 OUT 要約 5 V。','不是約 5 V 就換一顆模組。','關掉電池。','紅線接 OUT＋，棕線接 OUT－，訊號線接 13。','OUT－ 再接主控板的 GND。']),el('small','no','不接 3V3，會重新開機。不直接接 7.4 V，會燒壞。'));g.append(slot(null,el('p','lsub nosim','這台電腦不能顯示立體圖，照右邊的步驟做。')),r);return g;})()),
+ sld('測試程式',(()=>{const g=el('div','labx prog'),l=el('div','labl'),r=el('div','labr');l.append(code(CIR.servo(),['servoAngle','map','constrain']));r.append(btn('複製程式',b=>UI.copy(CIR.servo(),b),'next cpy'),slot(null),wServo());g.append(l,r);return g;})()),
+ sld('安裝與除錯',(()=>{const g=el('div','pt2'),l=el('div','col'),r=el('div','col');l.append(el('h3','','安裝'),ul(['螺絲由下往上鎖，軸靠外側。','會動的地方用防鬆螺帽，留一點鬆。','先用膠帶固定，試好再黏。']));r.append(el('h3','','出錯了'),bugs([['只有大角度能動','電不夠，查電池和接線'],['一直抖','GND 沒有共地'],['兩端嗡嗡叫','0、180 改成 15、165'],['主控板重開機','伺服馬達改接降壓模組']]));g.append(l,r);return g;})()))]
 ];
 
 function $(i){return document.getElementById(i);}
@@ -205,7 +190,7 @@ function build(){
  for(const x of BASIC)Q.basic.append(x[2]());
  EXP.forEach((x,i)=>Q.exp.append(expArt(x,i)));
  for(const x of END)Q.end.append(x[2]());
- $('p-safe').append(BASICS.need());$('d-mat').append(BASICS.trade());$('p-safe').append(SAFETY.rule());$('score').replaceWith(score());
+ $('p-safe').append(BASICS.need());$('p-safe').append(SAFETY.rule());$('score').replaceWith(score());
 }
 const names=a=>a.map(x=>[x[0],x[1]]);
 const api={BASIC:names(BASIC),EXP:EXP.map(x=>[x.id,x.name]),END:names(END),KEYS,key,SCORE,ACTS,

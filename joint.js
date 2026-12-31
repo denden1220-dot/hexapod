@@ -10,7 +10,7 @@ const point=k=>pos[k];
 /* 桿子：第一個孔在 a，朝 b 的方向。回傳以 o 為原點的模型 */
 function bar(a,b,o,mk,m){const g=KIT.G(mk()),q=Math.atan2(b[1]-a[1],b[0]-a[0]);g.position.set(a[0]-m*Math.cos(q)-o[0],a[1]-m*Math.sin(q)-o[1],0);g.rotation.z=q;return g;}
 const ring=(R,t,m,hex)=>{const S=new KIT.T.Shape(),h=new KIT.T.Path();if(hex)for(let i=0;i<6;i++)S[i?'lineTo':'moveTo'](R*Math.cos(i*Math.PI/3),R*Math.sin(i*Math.PI/3));else S.absarc(0,0,R,0,7);h.absarc(0,0,1.55,0,7,true);S.holes.push(h);const g=new KIT.T.ExtrudeGeometry(S,{depth:t,bevelEnabled:false,curveSegments:28});g.translate(0,0,-t/2);return KIT.mesh(g,m);};
-const Q=()=>DS0.legS(d),QR=()=>DS0.rodS(d),holes=l=>l.map(x=>[x,3.2]),/* 腳：比一支冰棒棍長時，外側再接一段 */leg=(name,z=s)=>()=>{const w={前腳:'f',中腳:'m',後腳:'r'}[name],l=DS0.legLen(d,w),x=DS0.legAdd(d,w),q=Q();return KIT.leg(l,x,holes([q.m,q.m+d[DS0.LEG[w].a]]),q,legM[name],z,d.n||1);},rod=l=>()=>KIT.stick(DS0.rodLen(d,l),holes([QR().m,QR().m+l]),[false,DS0.rodLen(d,l)<QR().l],QR());
+const Q=()=>DS0.legS(d),QR=()=>DS0.rodS(d),holes=l=>l.map(x=>[x,3.2]),/* 腳：比一支冰棒棍長時，外側再接一段 */leg=(name,z=s)=>()=>{const w={前腳:'f',中腳:'m',後腳:'r'}[name],l=DS0.legLen(d,w),x=DS0.legAdd(d,w),q=Q();return KIT.leg(l,x,holes([q.m,q.m+d[DS0.LEG[w].a]]),q,legM[name],z,d.n||1);},rod=l=>()=>KIT.stick(DS0.rodLen(d,l),holes([QR().m,QR().m+l]),[true,true],QR());
 /* 一個零件的模型，原點在螺絲的中心線上 */
 function model(q,o){const M=KIT.MAT,{P,tf,tr,tm,R}=pos,B=DS0.STK.B,m=Q().m,mr=QR().m,g=KIT.G(),layers=(mk,k,t)=>{for(let i=0;i<k;i++){const x=mk();x.position.z=(i-(k-1)/2)*(t+.02);g.add(x);}return g;};
 switch(q.k){case'screw':{const c=KIT.cyl(1.5,q.t,HW,0,0,s*q.t/2),h=KIT.cyl(2.9,2.2,HW,0,0,-s*1.1);return KIT.G(c,h,KIT.cyl(1.3,.3,M.dark,0,0,-s*2.2,'z',6));}
